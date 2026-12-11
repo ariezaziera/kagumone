@@ -1,5 +1,31 @@
 @import "tailwindcss";
 
+/* Chat presentation: keep actions visible on touch devices and keyboard focus. */
+.kagum-chat .chat-messages {
+  background: var(--canvas);
+  scrollbar-gutter: stable;
+}
+.kagum-chat .chat-conversations {
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d4 transparent;
+}
+.kagum-chat .chat-list-active {
+  border-color: var(--brand-soft);
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+.kagum-chat .chat-bubble {
+  overflow-wrap: anywhere;
+}
+.kagum-chat .chat-message-actions button {
+  border-color: transparent;
+  background: transparent;
+}
+.kagum-chat .chat-message-actions button:hover,
+.kagum-chat .chat-message-actions button:focus-visible {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
 :root {
   --brand: #d71920;
   --brand-deep: #a80f16;

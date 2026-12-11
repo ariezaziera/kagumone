@@ -105,7 +105,7 @@ export async function pollChat(conversationId: string) {
   if (!parsed.success) return null;
   conversationId = parsed.data;
   await markConversationRead(conversationId);
-  const page = await loadChatPage(conversationId);
+  const page = await loadChatPage(conversationId, true);
   if (!page.thread) return null;
   return {
     pinned: page.thread.pinnedMessage

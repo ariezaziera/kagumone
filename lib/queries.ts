@@ -1,4 +1,5 @@
 import { and, count, desc, eq, isNull, ne } from "drizzle-orm";
+import { cache } from "react";
 import { getAuthContext } from "@/lib/auth/context";
 import { db } from "@/lib/db";
 import {
@@ -56,7 +57,7 @@ export async function listProjects() {
   });
 }
 
-export async function listTasks() {
+export const listTasks = cache(async () => {
   const rows = await db.select().from(tasks).orderBy(desc(tasks.updatedAt));
   const demoIds = await demoGate();
   if (!demoIds) return rows;
@@ -65,7 +66,7 @@ export async function listTasks() {
     const extra = collaborators.filter((row) => row.taskId === task.id).map((row) => row.personId);
     return !onlyDemoPeople([task.creatorId, task.assigneeId, ...extra], demoIds);
   });
-}
+});
 
 export async function listContents() {
   const rows = await db.select().from(contents).orderBy(desc(contents.updatedAt));
@@ -109,7 +110,7 @@ export async function dashboardData(personId: string) {
     listTasks(),
     listProjects(),
     listContents(),
-    db.select().from(notifications).where(eq(notifications.personId, personId)).orderBy(desc(notifications.createdAt)),
+    db.select().from(notifications).where(eq(notifications.personId, personId)).orderBy(desc(notifications.createdAt)).limit(6),
     listActivity(8),
     listAnnouncements(),
   ]);

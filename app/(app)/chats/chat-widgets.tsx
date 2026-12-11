@@ -59,7 +59,7 @@ function MessageText({ body, mine }: { body: string; mine: boolean }) {
 
 function messageActionClass(active: boolean, danger = false) {
   return cn(
-    "inline-flex min-h-8 cursor-pointer items-center rounded-[10px] border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
+    "inline-flex min-h-8 cursor-pointer items-center rounded-[10px] border px-2 text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
     danger
       ? "border-error/40 bg-surface text-error hover:bg-primary-light"
       : active
@@ -100,12 +100,20 @@ export function ChatThread({
 
   useEffect(() => {
     let stop = false;
+    let pending = false;
     const id = window.setInterval(async () => {
-      if (stop || document.visibilityState !== "visible") return;
-      const next = await pollChat(conversationId);
-      if (!stop && next) {
-        setMessages(next.messages);
-        setPinned(next.pinned);
+      if (stop || pending || document.visibilityState !== "visible") return;
+      pending = true;
+      try {
+        const next = await pollChat(conversationId);
+        if (!stop && next) {
+          setMessages(next.messages);
+          setPinned(next.pinned);
+        }
+      } catch {
+        // Retry temporary connection failures at the next interval.
+      } finally {
+        pending = false;
       }
     }, 8000);
     return () => {
@@ -147,15 +155,16 @@ export function ChatThread({
           <EmptyState illustration="quiet" title="No messages yet" body={emptyBody} />
         </div>
       ) : (
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
+        <div className="chat-messages min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 lg:px-6">
           {messages.map((message) => (
-            <article key={message.id} id={`message-${message.id}`} className={cn("flex max-w-[85%] flex-col", message.mine ? "ml-auto items-end" : "mr-auto items-start")}>
-              <div className={cn("rounded-[16px] px-3 py-2", message.deleted ? "bg-canvas text-muted" : message.mine ? "bg-primary text-white" : "bg-canvas text-text")}>
-                {message.mine || message.deleted ? null : <p className="text-xs font-semibold text-secondary">{message.authorName}</p>}
+            <article key={message.id} id={`message-${message.id}`} className={cn("chat-message flex max-w-[90%] flex-col sm:max-w-[80%] lg:max-w-[75%]", message.mine ? "ml-auto items-end" : "mr-auto items-start")}>
+              <div className={cn("chat-bubble rounded-[18px] px-4 py-3", message.deleted ? "bg-canvas text-muted" : message.mine ? "rounded-br-[6px] bg-primary text-white" : "rounded-bl-[6px] border border-border bg-surface text-text")}>
+                {message.mine || message.deleted ? null : <p className="mb-1 text-xs font-semibold text-primary">{message.authorName}</p>}
                 {message.deleted ? <p className="text-sm italic">Message deleted</p> : <MessageText body={message.body} mine={message.mine} />}
                 {message.file ? (
                   message.file.mimeType?.startsWith("image/") ? (
                     <a className="mt-2 block" href={`/api/files/${message.file.id}`} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- /api/files needs the session cookie, which the next/image optimizer does not forward. */}
                       <img src={`/api/files/${message.file.id}`} alt={message.file.filename} className="max-h-48 rounded-[12px]" />
                     </a>
                   ) : (
@@ -167,7 +176,7 @@ export function ChatThread({
                 <p className={cn("mt-1 text-[11px]", message.mine && !message.deleted ? "text-white/80" : "text-muted")}>{message.timeLabel}</p>
               </div>
               {message.deleted ? null : (
-                <div className={cn("mt-1 flex flex-wrap gap-1", message.mine ? "justify-end" : "justify-start")}>
+                <div className={cn("chat-message-actions mt-1 flex flex-wrap gap-1", message.mine ? "justify-end" : "justify-start")}>
                   {canSend ? (
                     <button type="button" className={messageActionClass(message.pinned)} onClick={() => void run(() => pinChatMessage(conversationId, message.id, !message.pinned))}>
                       {message.pinned ? "Unpin" : "Pin"}
@@ -208,7 +217,7 @@ export function ChatComposer({ conversationId, disabled }: { conversationId: str
 
   return (
     <form
-      className="border-t border-border p-3"
+      className="chat-composer border-t border-border bg-surface p-3 lg:px-5 lg:py-4"
       onSubmit={async (event) => {
         event.preventDefault();
         if (disabled || pending) return;
@@ -236,6 +245,7 @@ export function ChatComposer({ conversationId, disabled }: { conversationId: str
       }}
     >
       <Textarea
+        className="min-h-[76px] resize-none rounded-[14px] border-border bg-canvas px-4 py-3 focus:bg-surface"
         value={body}
         onChange={(event) => setBody(event.target.value)}
         rows={2}
@@ -394,7 +404,7 @@ export function GroupMembers({
 export function ChatStartPanels({ people }: { people: { id: string; name: string }[] }) {
   const [panel, setPanel] = useState<"direct" | "group" | null>(null);
   return (
-    <section className="rounded-[18px] border border-border bg-surface p-3 shadow-[var(--shadow-card)]">
+    <section className="shrink-0 border-b border-border bg-surface px-4 pb-4 pt-1">
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" variant={panel === "direct" ? "primary" : "secondary"} className="px-2 py-1.5 text-xs" onClick={() => setPanel((current) => (current === "direct" ? null : "direct"))}>
           Private chat

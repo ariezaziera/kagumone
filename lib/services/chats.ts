@@ -1,4 +1,5 @@
-import { and, count, desc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
+import { cache } from "react";
+import { and, count, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { chatConversations, chatMessages, chatParticipants, chatStars, files, people } from "@/lib/db/schema";
 import { getAuthContext } from "@/lib/auth/context";
@@ -83,7 +84,7 @@ type DirectoryPerson = {
   isDemo: boolean;
 };
 
-async function loadDirectory() {
+const loadDirectory = cache(async () => {
   return db
     .select({
       id: people.id,
@@ -94,7 +95,7 @@ async function loadDirectory() {
       isDemo: people.isDemo,
     })
     .from(people);
-}
+});
 
 function activePartners(directory: DirectoryPerson[], viewerId: string, hideDemo: boolean) {
   return directory
@@ -206,26 +207,37 @@ export async function unreadChatCount() {
     const others = participants.filter((row) => row.conversationId === conversation.id && row.personId !== ctx.person.id);
     return !others.some((row) => directory.find((person) => person.id === row.personId)?.isDemo);
   });
-  let total = 0;
-  for (const conversation of visible) {
-    const readAt = mineByConversation.get(conversation.id)?.lastReadAt ?? null;
-    const unreadWhere = [eq(chatMessages.conversationId, conversation.id), ne(chatMessages.authorId, ctx.person.id), isNull(chatMessages.deletedAt)];
-    if (readAt) unreadWhere.push(gt(chatMessages.createdAt, readAt));
-    const [unreadRow] = await db.select({ value: count() }).from(chatMessages).where(and(...unreadWhere));
-    total += Number(unreadRow?.value ?? 0);
-  }
-  return total;
+  const unread = await chatUnreadCounts(ctx.person.id, visible, mineByConversation);
+  return unread.reduce((total, row) => total + Number(row.value), 0);
 }
 
-export async function loadChatPage(conversationId: string | null) {
+async function chatUnreadCounts(
+  personId: string,
+  visible: Array<typeof chatConversations.$inferSelect>,
+  mine: Map<string, typeof chatParticipants.$inferSelect>,
+) {
+  if (!visible.length) return [];
+  return db.select({ conversationId: chatMessages.conversationId, value: count() })
+    .from(chatMessages)
+    .where(and(
+      ne(chatMessages.authorId, personId), isNull(chatMessages.deletedAt),
+      or(...visible.map((conversation) => {
+        const readAt = mine.get(conversation.id)?.lastReadAt;
+        return and(eq(chatMessages.conversationId, conversation.id), readAt ? gt(chatMessages.createdAt, readAt) : undefined);
+      })),
+    ))
+    .groupBy(chatMessages.conversationId);
+}
+
+export async function loadChatPage(conversationId: string | null, threadOnly = false) {
   const ctx = await requireViewer();
-  await ensureTeamConversation();
+  if (!threadOnly) await ensureTeamConversation();
   const directory = await loadDirectory();
   const names = new Map(directory.map((person) => [person.id, chatPersonName(person)]));
   const hideDemo = await hideDemoWorkspace();
   const [conversations, participants, myStars] = await Promise.all([
-    db.select().from(chatConversations),
-    db.select().from(chatParticipants),
+    threadOnly ? Promise.resolve([]) : db.select().from(chatConversations),
+    threadOnly ? Promise.resolve([]) : db.select().from(chatParticipants),
     db.select().from(chatStars).where(eq(chatStars.personId, ctx.person.id)),
   ]);
   const mineByConversation = new Map(participants.filter((row) => row.personId === ctx.person.id).map((row) => [row.conversationId, row]));
@@ -241,19 +253,20 @@ export async function loadChatPage(conversationId: string | null) {
     return !others.some((row) => directory.find((person) => person.id === row.personId)?.isDemo);
   });
 
+  const [latestMessages, unreadCounts] = threadOnly || !visible.length ? [[], []] : await Promise.all([
+    db.select().from(chatMessages).where(and(
+      inArray(chatMessages.conversationId, visible.map((row) => row.id)),
+      isNull(chatMessages.deletedAt),
+      sql`${chatMessages.id} = (select latest.id from chat_messages latest where latest.conversation_id = ${chatMessages.conversationId} and latest.deleted_at is null order by latest.created_at desc, latest.id desc limit 1)`,
+    )),
+    chatUnreadCounts(ctx.person.id, visible, mineByConversation),
+  ]);
+  const latestByConversation = new Map(latestMessages.map((row) => [row.conversationId, row]));
+  const unreadByConversation = new Map(unreadCounts.map((row) => [row.conversationId, Number(row.value)]));
   const items: ChatListItem[] = [];
-  for (const conversation of visible) {
-    const [latest] = await db
-      .select()
-      .from(chatMessages)
-      .where(and(eq(chatMessages.conversationId, conversation.id), isNull(chatMessages.deletedAt)))
-      .orderBy(desc(chatMessages.createdAt))
-      .limit(1);
+  for (const conversation of threadOnly ? [] : visible) {
+    const latest = latestByConversation.get(conversation.id);
     const mine = mineByConversation.get(conversation.id);
-    const readAt = mine?.lastReadAt ?? null;
-    const unreadWhere = [eq(chatMessages.conversationId, conversation.id), ne(chatMessages.authorId, ctx.person.id), isNull(chatMessages.deletedAt)];
-    if (readAt) unreadWhere.push(gt(chatMessages.createdAt, readAt));
-    const [unreadRow] = await db.select({ value: count() }).from(chatMessages).where(and(...unreadWhere));
     const members = participants.filter((row) => row.conversationId === conversation.id && !row.leftAt);
     const kind = conversation.kind === "group" ? "group" : conversation.kind === "team" ? "team" : "direct";
     items.push({
@@ -263,7 +276,7 @@ export async function loadChatPage(conversationId: string | null) {
       meta: kind === "group" ? `Group · ${members.length} ${members.length === 1 ? "person" : "people"}` : kind === "team" ? "Team" : "Private",
       preview: !latest ? "No messages yet" : latest.authorId === ctx.person.id ? `You: ${clip(latest.body)}` : clip(latest.body),
       updatedAt: latest?.createdAt ?? conversation.updatedAt,
-      unread: Number(unreadRow?.value ?? 0),
+      unread: unreadByConversation.get(conversation.id) ?? 0,
       pinned: Boolean(mine?.pinned),
     });
   }
@@ -344,7 +357,7 @@ export async function loadChatPage(conversationId: string | null) {
     }
   }
 
-  const starredMessages = myStars.length
+  const starredMessages = !threadOnly && myStars.length
     ? await db.select().from(chatMessages).where(inArray(chatMessages.id, myStars.map((star) => star.messageId)))
     : [];
   const starred: StarredMessage[] = [];
@@ -352,12 +365,17 @@ export async function loadChatPage(conversationId: string | null) {
     if (message.deletedAt) continue;
     const conversation = conversations.find((row) => row.id === message.conversationId);
     if (!conversation || conversation.deletedAt) continue;
-    const access = await conversationAccess(ctx.person.id, conversation.id, directory);
-    if (!access) continue;
+    const members = participants.filter((row) => row.conversationId === conversation.id);
+    const mine = mineByConversation.get(conversation.id);
+    if (conversation.kind === "direct" && !mine) continue;
+    if (conversation.kind === "group" && (!mine || mine.leftAt)) continue;
+    if (!["team", "direct", "group"].includes(conversation.kind)) continue;
+    const other = members.map((member) => directory.find((person) => person.id === member.personId)).find((person) => person && person.id !== ctx.person.id);
+    if (conversation.kind === "direct" && hideDemo && other?.isDemo) continue;
     starred.push({
       id: message.id,
       conversationId: conversation.id,
-      conversationTitle: conversationTitle(conversation, access.members, names, ctx.person.id),
+      conversationTitle: conversationTitle(conversation, members, names, ctx.person.id),
       body: message.body.trim() || "File",
       authorName: names.get(message.authorId) ?? "Teammate",
       createdAt: message.createdAt,
