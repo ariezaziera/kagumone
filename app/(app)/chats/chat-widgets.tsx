@@ -156,6 +156,7 @@ export function ChatThread({
                 {message.file ? (
                   message.file.mimeType?.startsWith("image/") ? (
                     <a className="mt-2 block" href={`/api/files/${message.file.id}`} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- /api/files needs the session cookie, which the next/image optimizer does not forward. */}
                       <img src={`/api/files/${message.file.id}`} alt={message.file.filename} className="max-h-48 rounded-[12px]" />
                     </a>
                   ) : (
