@@ -57,6 +57,7 @@ import { temporaryPassword } from "@/lib/auth/temporary-password";
 import { storeFile } from "@/lib/integrations/storage";
 import { hideDemoWorkspace } from "@/lib/services/demo-scope";
 import { setPrimaryDepartment } from "@/lib/services/departments";
+import { requestHandoverApproval } from "@/lib/services/handover-approval";
 import {
   borrowSchema,
   completionSchema,
@@ -1382,7 +1383,7 @@ export async function createHandover(form: FormData) {
     id,
     outgoingPersonId: parsed.outgoingPersonId,
     incomingPersonId: parsed.incomingPersonId ?? null,
-    status: "active",
+    status: "pending_approval",
     notes: parsed.notes ?? "",
     createdAt: now(),
     updatedAt: now(),
@@ -1452,6 +1453,13 @@ export async function createHandover(form: FormData) {
     entityType: "handover",
     entityId: id,
     summary: `${ctx.person.fullName} started a handover`,
+  });
+  await requestHandoverApproval({
+    handoverId: id,
+    requesterId: ctx.person.id,
+    outgoingPersonId: parsed.outgoingPersonId,
+    approverId: String(form.get("approverId") || "") || null,
+    demo: ctx.person.isDemo,
   });
   if (parsed.incomingPersonId && parsed.incomingPersonId !== ctx.person.id) {
     await notify({
@@ -1590,22 +1598,28 @@ export async function updateDepartment(form: FormData) {
     name: form.get("name"),
     code: form.get("code"),
     status: form.get("status"),
+    headId: String(form.get("headId") ?? ""),
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check the department.");
+  const headId = parsed.data.headId || null;
+  if (headId) {
+    const [head] = await db.select({ status: people.organizationalStatus }).from(people).where(eq(people.id, headId));
+    if (head?.status !== "active") throw new Error("Choose an active person as department head.");
+  }
   const [current] = await db.select().from(departments).where(eq(departments.id, parsed.data.id));
   if (!current) throw new Error("That department is not in the list.");
   const [taken] = await db.select({ id: departments.id }).from(departments).where(eq(departments.code, parsed.data.code));
   if (taken && taken.id !== current.id) throw new Error("That department code is already used.");
   await db
     .update(departments)
-    .set({ name: parsed.data.name, code: parsed.data.code, status: parsed.data.status, updatedAt: now() })
+    .set({ name: parsed.data.name, code: parsed.data.code, status: parsed.data.status, headId, updatedAt: now() })
     .where(eq(departments.id, current.id));
   await recordAudit({
     actorId: ctx.person.id,
     action: "department.updated",
     entityType: "department",
     entityId: current.id,
-    previousValue: { name: current.name, code: current.code, status: current.status },
+    previousValue: { name: current.name, code: current.code, status: current.status, headId: current.headId },
     newValue: parsed.data,
   });
   await recordActivity({

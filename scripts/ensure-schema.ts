@@ -28,6 +28,8 @@ const needed: Record<string, { name: string; sql: string }[]> = {
     { name: "title", sql: "ALTER TABLE planned_work ADD COLUMN title text" },
     { name: "work_type", sql: "ALTER TABLE planned_work ADD COLUMN work_type text DEFAULT 'planned_task_work' NOT NULL" },
   ],
+  departments: [{ name: "head_id", sql: "ALTER TABLE departments ADD COLUMN head_id text" }],
+  calendar_events: [{ name: "notes", sql: "ALTER TABLE calendar_events ADD COLUMN notes text" }],
   person_skills: [{ name: "source", sql: "ALTER TABLE person_skills ADD COLUMN source text DEFAULT 'inferred' NOT NULL" }],
   people: [
     { name: "username", sql: "ALTER TABLE people ADD COLUMN username text" },
@@ -228,6 +230,33 @@ async function main() {
     )
   `);
   await client.execute("CREATE UNIQUE INDEX IF NOT EXISTS chat_stars_unique ON chat_stars(message_id, person_id)");
+
+  await client.execute(`
+    CREATE TABLE IF NOT EXISTS calendar_event_people (
+      id text PRIMARY KEY NOT NULL,
+      event_id text NOT NULL,
+      person_id text NOT NULL,
+      FOREIGN KEY (event_id) REFERENCES calendar_events(id),
+      FOREIGN KEY (person_id) REFERENCES people(id)
+    )
+  `);
+  await client.execute("CREATE UNIQUE INDEX IF NOT EXISTS calendar_event_people_unique ON calendar_event_people(event_id, person_id)");
+  await client.execute(`
+    CREATE TABLE IF NOT EXISTS issues (
+      id text PRIMARY KEY NOT NULL,
+      reporter_id text,
+      title text NOT NULL,
+      body text NOT NULL,
+      status text NOT NULL DEFAULT 'new',
+      response text,
+      handled_by_id text,
+      is_demo integer NOT NULL DEFAULT 0,
+      created_at integer NOT NULL,
+      updated_at integer NOT NULL,
+      FOREIGN KEY (reporter_id) REFERENCES people(id),
+      FOREIGN KEY (handled_by_id) REFERENCES people(id)
+    )
+  `);
 
   const tasks = await client.execute("PRAGMA table_info(tasks)");
   console.log(

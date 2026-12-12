@@ -2,8 +2,13 @@ import Link from "next/link";
 import { Drawer } from "@/components/drawer";
 import { Archive, ArrowRightLeft, FileText, Folder, Link2, ListChecks, NotebookPen, Users } from "lucide-react";
 import { db } from "@/lib/db";
+import { redirect } from "next/navigation";
+import { getAuthContext, hasPermission } from "@/lib/auth/context";
+import { canDecideHandover } from "@/lib/services/handover-approval";
+import { peopleWith } from "@/lib/services/holders";
+import { HandoverApproverForm, HandoverDecisionForm } from "@/components/handover-approval";
 import { handoverItems } from "@/lib/db/schema";
-import { listFiles, listHandovers, listPeople, listProjects } from "@/lib/queries";
+import { allApprovals, listFiles, listHandovers, listPeople, listProjects } from "@/lib/queries";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Badge, Card, EmptyState, statusTone } from "@/components/ui";
 import { RecordList } from "@/components/list-controls";
@@ -34,7 +39,11 @@ function sectionIcon(kind: string) {
 }
 
 export default async function HandoverPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  const ctx = await getAuthContext();
+  if (!ctx) redirect("/login");
   const { status = "all" } = await searchParams;
+  const holds = hasPermission(ctx, "handover:approve");
+  const [approvers, approvalRows] = await Promise.all([peopleWith("handover:approve", ctx.person.isDemo), allApprovals()]);
   const [rows, peopleRows, projects, allItems, allFiles] = await Promise.all([
     listHandovers(),
     listPeople(),
@@ -101,6 +110,12 @@ export default async function HandoverPage({ searchParams }: { searchParams: Pro
                 const incoming = handover.incomingPersonId ? peopleById.get(handover.incomingPersonId) : null;
                 const own = items.filter((item) => item.handoverId === handover.id);
                 const kinds = SECTION_ORDER.filter((kind) => own.some((item) => item.kind === kind));
+                // allApprovals is newest first, so the first match is the current one.
+                const approval = approvalRows.find((row) => row.type === "handover" && row.relatedId === handover.id);
+                const requesterId = approval?.requesterId ?? ctx.person.id;
+                const eligible = approvers.filter((person) => person.id !== requesterId && person.id !== handover.outgoingPersonId);
+                const canDecide = approval?.status === "pending" && canDecideHandover({ personId: ctx.person.id, holdsPermission: holds, requesterId: approval.requesterId, outgoingPersonId: handover.outgoingPersonId, reviewerId: approval.reviewerId });
+                const canRoute = approval?.status !== "approved" && (holds || ctx.person.id === approval?.requesterId || ctx.person.id === handover.outgoingPersonId);
                 return (
                   <article
                     key={handover.id}
@@ -181,6 +196,25 @@ export default async function HandoverPage({ searchParams }: { searchParams: Pro
                         );
                       })}
                     </div>
+                    <div className="mt-4 rounded-[16px] border border-border bg-canvas px-3 py-3 text-sm">
+                      <p className="font-semibold">
+                        {!approval
+                          ? "Not sent for approval yet"
+                          : approval.status === "pending"
+                            ? `Waiting for ${approval.reviewerId ? name(approval.reviewerId) : "an approver"}`
+                            : `${readableLabel(approval.status)} by ${name(approval.reviewerId)}`}
+                      </p>
+                      {approval?.comment ? <p className="mt-1 whitespace-pre-wrap text-secondary">{approval.comment}</p> : null}
+                      {canDecide ? <div className="mt-3"><HandoverDecisionForm handoverId={handover.id} /></div> : null}
+                      {canRoute ? (
+                        <details className="mt-2">
+                          <summary className="kagum-edit">{approval?.status === "pending" ? "Change approver" : "Send for approval"}</summary>
+                          <div className="mt-2">
+                            <HandoverApproverForm handoverId={handover.id} approverId={approval?.reviewerId ?? ""} people={eligible} submitLabel={approval?.status === "pending" ? "Change approver" : "Send for approval"} />
+                          </div>
+                        </details>
+                      ) : null}
+                    </div>
                   </article>
                 );
               })}
@@ -195,6 +229,7 @@ export default async function HandoverPage({ searchParams }: { searchParams: Pro
             <HandoverForm
               people={peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => ({ id: person.id, fullName: person.fullName }))}
               projects={projects.map((project) => ({ id: project.id, name: project.name }))}
+              approvers={approvers.filter((person) => person.id !== ctx.person.id)}
             />
           </Card>
         </Drawer>

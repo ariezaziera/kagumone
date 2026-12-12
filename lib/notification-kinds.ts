@@ -10,7 +10,9 @@ export const NOTIFICATION_KINDS = [
   { kind: "equipment_overdue", label: "Overdue equipment", detail: "When a loan is past its return time." },
   { kind: "kpi_changed", label: "KPI changes", detail: "When a target on your record changes." },
   { kind: "project", label: "Projects", detail: "When you are added to a project." },
-  { kind: "handover", label: "Handover", detail: "When a handover names you." },
+  { kind: "handover", label: "Handover", detail: "When a handover names you or needs your approval." },
+  { kind: "issue", label: "Issues and complaints", detail: "New issues to handle, and updates on yours." },
+  { kind: "event", label: "Meetings and events", detail: "When you are invited." },
   { kind: "profile_updated", label: "Profile updates", detail: "When someone with administration access edits your profile." },
 ] as const;
 

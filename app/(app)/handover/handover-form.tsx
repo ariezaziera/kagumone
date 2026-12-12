@@ -12,7 +12,7 @@ type ProjectOption = { id: string; name: string };
 
 const emptyRef = (): RefRow => ({ label: "", url: "" });
 
-export function HandoverForm({ people, projects }: { people: PersonOption[]; projects: ProjectOption[] }) {
+export function HandoverForm({ people, projects, approvers }: { people: PersonOption[]; projects: ProjectOption[]; approvers: PersonOption[] }) {
   const router = useRouter();
   const [links, setLinks] = useState<RefRow[]>([emptyRef()]);
   const [folders, setFolders] = useState<RefRow[]>([emptyRef()]);
@@ -86,6 +86,16 @@ export function HandoverForm({ people, projects }: { people: PersonOption[]; pro
           </Select>
         </Field>
       </div>
+      <Field label="Approver">
+        <Select name="approverId" defaultValue="">
+          <option value="">Any approver</option>
+          {approvers.map((person) => (
+            <option key={person.id} value={person.id}>
+              {person.fullName}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <Field label="Pending work to continue">
         <Textarea name="pendingNote" placeholder="What is still open, who is waiting, and what should happen next." />
       </Field>

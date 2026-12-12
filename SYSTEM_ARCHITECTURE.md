@@ -48,7 +48,7 @@ WORKSPACE
   /projects  /projects/:id
   /content  /content/:id  /content/:id/qc
   /publishing  /files
-  /notices  /chats  /equipment  /equipment/:id
+  /notices  /chats  /equipment  /equipment/:id  /issues
 
 PERFORMANCE
   /kpi  /reports  /workload
@@ -75,7 +75,7 @@ Sidebar groups in `lib/nav.ts`:
 Home          Dashboard
 Task          All Tasks, My Tasks, Kanban, Calendar
 Project       Projects, Content, Publishing, Files
-Workplace     Notices, Chats, Equipment
+Workplace     Notices, Chats, Equipment, Issues & Complaints
 Performance   KPI, Reports, Workload
 People        Team, Skills
 Management    Approvals, Activity / History, Handover, Administration
@@ -113,6 +113,9 @@ Added capability keys (beyond the original catalog):
 | `announcement:create` | Post team notices (not SOPs, not approvals) |
 | `administration:manage` | Edit departments, role labels, settings, invitations, and another person’s profile |
 | `team:delete` | Deactivate or delete an account |
+| `handover:approve` | Approve or reject a handover (seeded to executive, management, system admin) |
+| `issue:manage` | Read and update issues and complaints (same seed) |
+| `event:manage` | Schedule and remove calendar meetings and events (same seed) |
 
 Seeded operating rules currently in use (reviewable in Administration; not frozen law):
 
@@ -156,6 +159,22 @@ Auth / people / roles / departments
 ### Tasks
 
 Official deadline, planned work, and actual completion timestamps are separate facts. Submitting a completion record is not automatic approval to `completed`. Staff/intern create tasks assigned to themselves; assigning others requires `task:assign`.
+
+### Handover approval
+
+A new handover is `pending_approval` and opens an `approvals` row (`type` `handover`). The approver can be chosen or changed while it waits; with none chosen, any holder of `handover:approve` may decide. The person handing over and the person who asked cannot decide it.
+
+### Issues and complaints
+
+`issues` rows. The sender chooses a name or anonymous. Anonymous keeps `reporter_id` empty and writes no actor to activity or audit, so the sender cannot follow it up. Only `issue:manage` reads other people's issues.
+
+### Meetings and events
+
+`calendar_events` with invitees in `calendar_event_people`. No invitee rows means everyone. Times are entered as Asia/Kuala_Lumpur.
+
+### Department head
+
+`departments.head_id`, set in Administration. It is a label, not a permission.
 
 ### Notices vs SOP vs approval
 
@@ -225,6 +244,7 @@ Do not add tables that duplicate an existing write path.
 
 - Invite-only Better Auth; trusted origins include local 3000/3001.
 - Display timezone Asia/Kuala_Lumpur; store timestamps in UTC.
+- `instrumentation.ts` sets the server clock to Asia/Kuala_Lumpur, so form times without a zone and calendar days are read as Malaysia time on a UTC host.
 - Demo personas are labeled `isDemo` and must not be treated as real people. Real accounts do not see demo people as direct-chat partners.
 - Cron reminders: `app/api/cron/reminders`.
 - CSV export: `app/api/export/[resource]`.

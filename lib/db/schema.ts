@@ -100,6 +100,7 @@ export const departments = sqliteTable("departments", {
   name: text("name").notNull(),
   code: text("code").notNull().unique(),
   status: text("status").notNull().default("active"),
+  headId: text("head_id"),
   createdAt: ts("created_at"),
   updatedAt: ts("updated_at"),
 });
@@ -426,7 +427,37 @@ export const calendarEvents = sqliteTable("calendar_events", {
   relatedId: text("related_id"),
   ownerId: text("owner_id").references(() => people.id),
   tentative: integer("tentative", { mode: "boolean" }).notNull().default(false),
+  notes: text("notes"),
   createdAt: ts("created_at"),
+});
+
+/** Who is invited. An event with no rows is for everyone. */
+export const calendarEventPeople = sqliteTable(
+  "calendar_event_people",
+  {
+    id: id(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => calendarEvents.id),
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id),
+  },
+  (t) => [uniqueIndex("calendar_event_people_unique").on(t.eventId, t.personId)],
+);
+
+/** Issues and complaints. reporterId stays empty when the person chose to be anonymous. */
+export const issues = sqliteTable("issues", {
+  id: id(),
+  reporterId: text("reporter_id").references(() => people.id),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  status: text("status").notNull().default("new"),
+  response: text("response"),
+  handledById: text("handled_by_id").references(() => people.id),
+  isDemo: integer("is_demo", { mode: "boolean" }).notNull().default(false),
+  createdAt: ts("created_at"),
+  updatedAt: ts("updated_at"),
 });
 
 export const timeEntries = sqliteTable("time_entries", {

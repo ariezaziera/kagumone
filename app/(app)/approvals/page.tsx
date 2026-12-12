@@ -5,7 +5,9 @@ import { CheckCheck, Clock3, ListChecks } from "lucide-react";
 import { decideExtension } from "@/lib/actions/core";
 import { getAuthContext, hasPermission } from "@/lib/auth/context";
 import { db } from "@/lib/db";
-import { taskExtensions, tasks } from "@/lib/db/schema";
+import { canDecideHandover } from "@/lib/services/handover-approval";
+import { HandoverDecisionForm } from "@/components/handover-approval";
+import { handovers, taskExtensions, tasks } from "@/lib/db/schema";
 import { allApprovals, listPeople } from "@/lib/queries";
 import { recordHref } from "@/components/record-files";
 import { ActionForm } from "@/components/action-form";
@@ -30,6 +32,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const rows = canDecide
     ? approvalRows
     : approvalRows.filter((row) => row.requesterId === ctx.person.id || row.reviewerId === ctx.person.id);
+  const handoverIds = rows.filter((row) => row.type === "handover").map((row) => row.relatedId);
+  const handoverRows = handoverIds.length > 0 ? await db.select().from(handovers).where(inArray(handovers.id, handoverIds)) : [];
+  const handoverById = new Map(handoverRows.map((row) => [row.id, row]));
   const peopleById = new Map(peopleRows.map((person) => [person.id, person]));
   const extensionIds = rows.filter((row) => row.type === "task_extension").map((row) => row.relatedId);
   const extensions = extensionIds.length > 0 ? await db.select().from(taskExtensions).where(inArray(taskExtensions.id, extensionIds)) : [];
@@ -85,7 +90,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
             const reviewer = approval.reviewerId ? peopleById.get(approval.reviewerId) : null;
             const extension = approval.type === "task_extension" ? extensionById.get(approval.relatedId) : null;
             const task = extension ? taskById.get(extension.taskId) : null;
-            const relatedHref = task ? `/tasks/${task.id}` : recordHref(approval.relatedType, approval.relatedId);
+            const handover = approval.type === "handover" ? handoverById.get(approval.relatedId) : null;
+            const relatedHref = task ? `/tasks/${task.id}` : handover ? "/handover" : recordHref(approval.relatedType, approval.relatedId);
+            const decidesHandover = Boolean(handover) && approval.status === "pending" && canDecideHandover({ personId: ctx.person.id, holdsPermission: hasPermission(ctx, "handover:approve"), requesterId: approval.requesterId, outgoingPersonId: handover!.outgoingPersonId, reviewerId: approval.reviewerId });
             return (
               <article
                 key={approval.id}
@@ -132,10 +139,14 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
                       </Field>
                     </ActionForm>
                   ) : null}
-                  {approval.status === "pending" && !canDecide ? (
+                  {decidesHandover ? <HandoverDecisionForm handoverId={approval.relatedId} /> : null}
+                  {approval.status === "pending" && approval.type === "handover" && !decidesHandover ? (
+                    <p className="text-sm text-secondary">Waiting for {reviewer?.fullName ?? "an approver"}.</p>
+                  ) : null}
+                  {approval.status === "pending" && !canDecide && approval.type !== "handover" ? (
                     <p className="text-sm text-secondary">Waiting for someone with the extension approval permission.</p>
                   ) : null}
-                  {approval.status === "pending" && canDecide && approval.type !== "task_extension" ? (
+                  {approval.status === "pending" && canDecide && approval.type !== "task_extension" && approval.type !== "handover" ? (
                     <p className="text-sm text-secondary">This request type has no decision form on this page.</p>
                   ) : null}
                   {approval.status !== "pending" ? (

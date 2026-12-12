@@ -102,12 +102,23 @@ export default async function AdminPage() {
                       <Badge tone={statusTone(department.status)}>{readableLabel(department.status)}</Badge>
                       <span className="text-xs text-secondary">{members === 1 ? "1 person" : `${members} people`}</span>
                     </div>
+                    <p className="mb-3 text-sm text-secondary">
+                      Head: <span className="font-semibold text-text">{department.headId ? (peopleById.get(department.headId)?.fullName ?? "Person") : "Not set"}</span>
+                    </p>
                     <details>
                     <summary className="kagum-edit">Edit department</summary>
                     <ActionForm action={updateDepartment} submitLabel="Save department">
                       <input type="hidden" name="id" value={department.id} />
                       <Field label="Name"><Input name="name" defaultValue={department.name} required /></Field>
                       <Field label="Code"><Input name="code" defaultValue={department.code} required maxLength={12} /></Field>
+                      <Field label="Head (usually an executive)">
+                        <Select name="headId" defaultValue={department.headId ?? ""}>
+                          <option value="">Not set</option>
+                          {peopleRows.filter((person) => person.organizationalStatus === "active").map((person) => (
+                            <option key={person.id} value={person.id}>{person.fullName}</option>
+                          ))}
+                        </Select>
+                      </Field>
                       <Field label="Status">
                         <Select name="status" defaultValue={department.status}>
                           <option value="active">Active</option>

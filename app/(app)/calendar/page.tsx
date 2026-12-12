@@ -2,13 +2,16 @@ import { and, gte, lte } from "drizzle-orm";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { db } from "@/lib/db";
-import { calendarEvents, contents, plannedWork, tasks } from "@/lib/db/schema";
-import { Card, EmptyState, iconButtonClass } from "@/components/ui";
+import { calendarEventPeople, calendarEvents, contents, plannedWork, tasks } from "@/lib/db/schema";
+import { Card, EmptyState, Field, Input, Select, Textarea, iconButtonClass } from "@/components/ui";
 import { cn, formatDateTime, readableLabel } from "@/lib/utils";
-import { keepUnlessDemoOwned, listContents, listProjects, listTasks, listTime } from "@/lib/queries";
+import { keepUnlessDemoOwned, listContents, listPeople, listProjects, listTasks, listTime } from "@/lib/queries";
+import { createEvent, deleteEvent } from "@/lib/actions/management";
+import { ActionForm } from "@/components/action-form";
+import { Drawer } from "@/components/drawer";
 import { PlannedWorkForm } from "@/components/planned-work-form";
 import { WorkHero, linkButton } from "@/components/work-surface";
-import { getAuthContext } from "@/lib/auth/context";
+import { getAuthContext, hasPermission } from "@/lib/auth/context";
 import { redirect } from "next/navigation";
 
 function pad(n: number) {
@@ -53,7 +56,7 @@ const MARKS = [
   { key: "deadlines", label: "Official Deadline", note: "The authoritative due date on the task.", dot: "bg-error", text: "text-error", soft: "bg-error-soft" },
   { key: "planned", label: "Planned Work", note: "When you intend to work. Moving this does not move the deadline.", dot: "bg-info", text: "text-info", soft: "bg-info-soft" },
   { key: "actual", label: "Actual Work", note: "Minutes and completion timestamps already recorded.", dot: "bg-success", text: "text-success", soft: "bg-success-soft" },
-  { key: "events", label: "Event / Coverage", note: "A calendar event, not a deadline.", dot: "bg-orange", text: "text-orange", soft: "bg-orange-soft" },
+  { key: "events", label: "Meeting / Event", note: "A scheduled meeting or event, not a deadline.", dot: "bg-orange", text: "text-orange", soft: "bg-orange-soft" },
   { key: "content", label: "Content", note: "Planned publish time on a content record.", dot: "bg-purple", text: "text-purple", soft: "bg-purple-soft" },
 ] as const;
 
@@ -77,7 +80,7 @@ export default async function CalendarPage({
   gridEnd.setHours(23, 59, 59, 999);
   const { start, end } = dayBounds(selected);
 
-  const [monthDeadlines, dayDeadlines, plannedMonth, plannedDay, eventsDay, monthEvents, pubsDay, logs, projects, allTasks, contentRows] =
+  const [monthDeadlines, dayDeadlines, plannedMonth, plannedDay, allEventsDay, allMonthEvents, pubsDay, logs, projects, allTasks, contentRows] =
     await Promise.all([
       db
         .select()
@@ -119,6 +122,20 @@ export default async function CalendarPage({
       listTasks(),
       listContents(),
     ]);
+
+  const canSchedule = hasPermission(ctx, "event:manage");
+  const [invites, peopleRows] = await Promise.all([db.select().from(calendarEventPeople), listPeople()]);
+  const invitedTo = new Map<string, string[]>();
+  for (const invite of invites) invitedTo.set(invite.eventId, [...(invitedTo.get(invite.eventId) ?? []), invite.personId]);
+  // No invitee rows means the event is for everyone.
+  const visible = (event: { id: string; ownerId: string | null }) => {
+    const invited = invitedTo.get(event.id);
+    return canSchedule || !invited || event.ownerId === ctx.person.id || invited.includes(ctx.person.id);
+  };
+  const eventsDay = allEventsDay.filter(visible);
+  const monthEvents = allMonthEvents.filter(visible);
+  const names = new Map(peopleRows.map((person) => [person.id, person.fullName]));
+  const inviteOptions = peopleRows.filter((person) => person.organizationalStatus === "active" && person.id !== ctx.person.id);
 
   const logsDay = logs.filter((e) => e.workDate === selected);
   const daysInMonth = monthEnd.getDate();
@@ -257,6 +274,41 @@ export default async function CalendarPage({
             ))}
           </div>
           <PlannedWorkForm defaultDate={selected} label="+ Add Planned Work" tasks={taskOptions} projects={projectOptions} contents={contentOptions} />
+          {canSchedule ? (
+            <Drawer id="add-event" label="Meeting or event">
+              <Card>
+                <p className="text-xs font-bold text-primary">Calendar</p>
+                <h2 className="mb-4 mt-1 text-lg font-bold">Schedule a meeting or event</h2>
+                <ActionForm action={createEvent} submitLabel="Add to calendar">
+                  <Field label="Type">
+                    <Select name="kind" defaultValue="meeting">
+                      <option value="meeting">Meeting</option>
+                      <option value="event">Event</option>
+                    </Select>
+                  </Field>
+                  <Field label="Title"><Input name="title" required minLength={2} maxLength={140} /></Field>
+                  <Field label="Date"><Input type="date" name="date" defaultValue={selected} required /></Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Start"><Input type="time" name="startTime" defaultValue="09:00" required /></Field>
+                    <Field label="End"><Input type="time" name="endTime" defaultValue="10:00" required /></Field>
+                  </div>
+                  <Field label="Notes"><Textarea name="notes" rows={2} maxLength={2000} /></Field>
+                  <fieldset>
+                    <legend className="text-sm font-semibold">Invite</legend>
+                    <p className="mb-2 text-xs text-secondary">Leave every box empty to invite everyone.</p>
+                    <div className="max-h-48 space-y-1 overflow-y-auto rounded-[14px] border border-border p-3">
+                      {inviteOptions.map((person) => (
+                        <label key={person.id} className="flex items-center gap-2 text-sm">
+                          <input type="checkbox" name="invitees" value={person.id} />
+                          <span className="truncate">{person.fullName}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </ActionForm>
+              </Card>
+            </Drawer>
+          ) : null}
         </div>
       </div>
 
@@ -463,11 +515,27 @@ export default async function CalendarPage({
                 </RecordGroup>
                 ) : null}
                 {eventsDay.length ? (
-                <RecordGroup id="events" title="Events / Coverage" tone="text-orange" bar="bg-orange">
+                <RecordGroup id="events" title="Meetings and events" tone="text-orange" bar="bg-orange">
                   {eventsDay.map((e) => (
                     <div key={e.id} className="rounded-[12px] bg-orange-soft px-4 py-2 text-sm">
                       <span className="font-semibold text-orange">{e.title}</span>
-                      <span className="mt-0.5 block text-xs text-secondary">{formatDateTime(e.startAt)}</span>
+                      <span className="mt-0.5 block text-xs text-secondary">
+                        {readableLabel(e.kind)} · {formatDateTime(e.startAt)}{e.endAt ? ` – ${formatDateTime(e.endAt)}` : ""}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-secondary">
+                        With: {invitedTo.get(e.id)?.map((id) => names.get(id) ?? "A teammate").join(", ") ?? "Everyone"}
+                      </span>
+                      {e.notes ? <span className="mt-1 block whitespace-pre-wrap text-xs">{e.notes}</span> : null}
+                      {canSchedule ? (
+                        <details className="mt-2">
+                          <summary className="kagum-edit">Remove</summary>
+                          <div className="mt-2">
+                            <ActionForm action={deleteEvent} submitLabel="Remove from calendar">
+                              <input type="hidden" name="id" value={e.id} />
+                            </ActionForm>
+                          </div>
+                        </details>
+                      ) : null}
                     </div>
                   ))}
                 </RecordGroup>

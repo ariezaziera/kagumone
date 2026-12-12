@@ -119,6 +119,7 @@ export const departmentSchema = z.object({
 export const departmentUpdateSchema = departmentSchema.extend({
   id: z.string().min(1),
   status: z.enum(["active", "inactive"]),
+  headId: z.string(),
 });
 
 export const roleUpdateSchema = z.object({

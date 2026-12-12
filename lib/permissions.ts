@@ -30,6 +30,9 @@ export const PERMISSIONS = [
   "user:invite",
   "knowledge:manage",
   "announcement:create",
+  "handover:approve",
+  "issue:manage",
+  "event:manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -77,6 +80,9 @@ export const SEED_ROLE_PERMISSIONS: Record<RoleKey, Permission[]> = {
     "user:invite",
     "knowledge:manage",
     "announcement:create",
+    "handover:approve",
+    "issue:manage",
+    "event:manage",
   ],
   executive: [
     "task:create",
@@ -107,6 +113,9 @@ export const SEED_ROLE_PERMISSIONS: Record<RoleKey, Permission[]> = {
     "user:invite",
     "knowledge:manage",
     "announcement:create",
+    "handover:approve",
+    "issue:manage",
+    "event:manage",
   ],
   staff: [
     "task:create",
