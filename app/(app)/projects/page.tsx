@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Drawer } from "@/components/drawer";
 import { redirect } from "next/navigation";
 import { CheckCheck, FolderKanban, PauseCircle, PlayCircle } from "lucide-react";
 import { createProject } from "@/lib/actions/core";
@@ -26,6 +27,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-5">
       <WorkHero
+        art="projects"
         illustration="projects"
         kicker="Projects"
         title="Project records"
@@ -45,7 +47,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         <Metric label="Active" value={active} note="Work is underway." icon={PlayCircle} wash="bg-purple-soft" ink="text-purple" href="/projects?tab=active" />
         <Metric label="Completed" value={rows.filter((project) => project.status === "completed").length} note="Closed project records." icon={CheckCheck} wash="bg-green-soft" ink="text-success" href="/projects?tab=completed" />
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="kagum-with-drawer">
         <section className="min-w-0 space-y-4">
           <ViewPills
             items={TABS.map((key) => ({
@@ -59,14 +61,14 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
           {filtered.length === 0 ? (
             <EmptyState title="No projects yet" body="Create a project to start capturing the work." />
           ) : (
-            <RecordList className="space-y-3" sortLabel="Updated">
+            <RecordList className="kagum-records" sortLabel="Updated">
               {filtered.map((project) => (
                 <article
                   key={project.id}
                   data-record=""
                   data-sort={project.updatedAt ? new Date(project.updatedAt).toISOString() : ""}
                   data-label-text={`${project.name} ${project.status} ${project.priority} ${names.get(project.ownerId) ?? ""} ${project.objective ?? ""}`}
-                  className="relative overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
+                  className="relative overflow-hidden rounded-[24px] border border-border bg-surface shadow-[var(--shadow-card)]"
                 >
                   <span className={`absolute inset-y-0 left-0 w-1.5 ${priorityBar(project.priority)}`} aria-hidden />
                   <Link href={`/projects/${project.id}`} className="block px-4 py-3.5 pl-5">
@@ -89,38 +91,40 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             </RecordList>
           )}
         </section>
-        <Card id="create-project" className="scroll-mt-4 xl:sticky xl:top-20">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">New record</p>
-          <h2 className="mt-1 text-lg font-bold">Create project</h2>
-          <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Name, objective, and owner live on the project record.</p>
-          <ActionForm action={createProject} submitLabel="Create project">
-            <Field label="Name">
-              <Input name="name" required />
-            </Field>
-            <Field label="Objective">
-              <Textarea name="objective" />
-            </Field>
-            <Field label="Description">
-              <Textarea name="description" />
-            </Field>
-            <Field label="Owner">
-              <Select name="ownerId" defaultValue={ctx.person.id}>
-                {peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.fullName}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Priority">
-              <Select name="priority" defaultValue="medium">
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-              </Select>
-            </Field>
-          </ActionForm>
-        </Card>
+        <Drawer id="create-project" label="Create project">
+          <Card>
+            <p className="text-xs font-bold text-primary">New record</p>
+            <h2 className="mt-1 text-lg font-bold">Create project</h2>
+            <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Name, objective, and owner live on the project record.</p>
+            <ActionForm action={createProject} submitLabel="Create project">
+              <Field label="Name">
+                <Input name="name" required />
+              </Field>
+              <Field label="Objective">
+                <Textarea name="objective" />
+              </Field>
+              <Field label="Description">
+                <Textarea name="description" />
+              </Field>
+              <Field label="Owner">
+                <Select name="ownerId" defaultValue={ctx.person.id}>
+                  {peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.fullName}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Priority">
+                <Select name="priority" defaultValue="medium">
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </Select>
+              </Field>
+            </ActionForm>
+          </Card>
+        </Drawer>
       </div>
     </div>
   );

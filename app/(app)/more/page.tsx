@@ -15,6 +15,7 @@ export default async function MorePage() {
   return (
     <div className="space-y-5">
       <WorkHero
+        art="more"
         illustration="dashboard"
         kicker="More"
         title="All sections"
@@ -23,8 +24,8 @@ export default async function MorePage() {
       />
       <div className="grid gap-3 sm:grid-cols-2">
         {groups.map((group) => (
-          <section key={group.id} className="rounded-[18px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{group.label}</h2>
+          <section key={group.id} className="rounded-[24px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+            <h2 className="text-xs font-bold text-primary">{group.label}</h2>
             <ul className="mt-3 space-y-1">
               {group.items.map((item) => (
                 <li key={item.href}>

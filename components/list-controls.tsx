@@ -3,7 +3,7 @@
 import { Search } from "lucide-react";
 import { Children, cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from "react";
 const controlClass =
-  "w-full rounded-[12px] border border-border bg-surface px-3 py-2 text-sm text-text outline-none transition-colors focus:border-primary";
+  "h-10 rounded-full border border-transparent bg-surface px-4 text-sm text-text shadow-[var(--shadow-card)] outline-none transition-colors focus:border-primary";
 
 type ElementProps = {
   children?: ReactNode;
@@ -95,11 +95,11 @@ function Toolbar({
 }) {
   return (
     <div className="mb-3 flex flex-col gap-2">
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="relative w-full sm:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" size={16} aria-hidden />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-auto sm:min-w-[14rem] sm:flex-1 sm:max-w-sm">
+          <Search className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" size={16} aria-hidden />
           <input
-            className={`${controlClass} pl-9`}
+            className={`${controlClass} w-full pl-10`}
             value={query}
             placeholder="Filter"
             aria-label="Filter records"
@@ -107,8 +107,8 @@ function Toolbar({
           />
         </div>
         {children}
+        <p className="ml-auto px-1 text-xs text-muted">{shown === total ? `${total} ${total === 1 ? "record" : "records"}` : `${shown} of ${total} records`}</p>
       </div>
-      <p className="text-xs text-secondary">{shown === total ? `${total} ${total === 1 ? "record" : "records"}` : `${shown} of ${total} records`}</p>
     </div>
   );
 }
@@ -162,7 +162,7 @@ export function Table({ children }: { children: ReactNode }) {
     <div>
       {rows.length > 0 ? (
         <Toolbar query={query} onQuery={setQuery} shown={visible.length} total={rows.length}>
-          <select className={`${controlClass} sm:max-w-[12rem]`} aria-label="Sort by" value={sortCol} onChange={(event) => setSortCol(event.target.value)}>
+          <select className={`${controlClass} min-w-0 max-w-[12rem]`} aria-label="Sort by" value={sortCol} onChange={(event) => setSortCol(event.target.value)}>
             <option value="">As listed</option>
             {headers.map((header, index) => (
               <option key={`${header}-${index}`} value={String(index)}>
@@ -172,7 +172,7 @@ export function Table({ children }: { children: ReactNode }) {
           </select>
           <button
             type="button"
-            className="inline-flex h-10 cursor-pointer items-center justify-center rounded-[12px] border border-border bg-surface px-3 text-sm font-semibold text-charcoal hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-surface px-4 text-sm font-semibold text-charcoal shadow-[var(--shadow-card)] hover:bg-primary-light disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={dir === "asc" ? "Sort ascending" : "Sort descending"}
             disabled={sortCol === ""}
             onClick={() => setDir((current) => (current === "asc" ? "desc" : "asc"))}
@@ -184,7 +184,7 @@ export function Table({ children }: { children: ReactNode }) {
             .map((column) => (
               <select
                 key={column.index}
-                className={`${controlClass} sm:max-w-[12rem]`}
+                className={`${controlClass} min-w-0 max-w-[12rem]`}
                 aria-label={`Filter ${column.header}`}
                 value={columnFilters[column.index] ?? ""}
                 onChange={(event) => setColumnFilters((current) => ({ ...current, [column.index]: event.target.value }))}
@@ -292,14 +292,14 @@ export function RecordList({
   return (
     <div>
       <Toolbar query={query} onQuery={setQuery} shown={shown} total={total}>
-        <select className={`${controlClass} sm:max-w-[12rem]`} aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value as "listed" | "text" | "value")}>
+        <select className={`${controlClass} min-w-0 max-w-[12rem]`} aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value as "listed" | "text" | "value")}>
           <option value="listed">As listed</option>
           <option value="text">Name</option>
           {hasValue ? <option value="value">{sortLabel}</option> : null}
         </select>
         <button
           type="button"
-          className="inline-flex h-10 cursor-pointer items-center justify-center rounded-[12px] border border-border bg-surface px-3 text-sm font-semibold text-charcoal hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-surface px-4 text-sm font-semibold text-charcoal shadow-[var(--shadow-card)] hover:bg-primary-light disabled:cursor-not-allowed disabled:opacity-50"
           disabled={sort === "listed"}
           onClick={() => setDir((current) => (current === "asc" ? "desc" : "asc"))}
         >

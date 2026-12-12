@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Drawer } from "@/components/drawer";
 import { redirect } from "next/navigation";
 import { CalendarDays, Megaphone, Users } from "lucide-react";
 import { createAnnouncement } from "@/lib/actions/core";
@@ -37,6 +38,7 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-5">
       <WorkHero
+        art="notices"
         illustration="calendar"
         kicker="Notices"
         title="Team board"
@@ -56,7 +58,7 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
         <Metric label="Events" value={events} note="Event notices, separate from the calendar." icon={CalendarDays} wash="bg-orange-soft" ink="text-orange" href="/notices?kind=event_notice" />
         <Metric label="Participation" value={participation} note="The team is asked to take part." icon={Users} wash="bg-yellow-soft" ink="text-warning" href="/notices?kind=participation" />
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="kagum-with-drawer">
         <section className="min-w-0 space-y-4">
           <ViewPills
             items={[
@@ -73,7 +75,7 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
           {filtered.length === 0 ? (
             <EmptyState illustration="quiet" title="No notices yet" body="Posted event notices and participation requests also appear on the dashboard." />
           ) : (
-            <RecordList className="space-y-3" sortLabel="Posted">
+            <RecordList className="kagum-records" sortLabel="Posted">
               {filtered.map((notice) => {
                 const face = KIND_FACE[notice.kind] ?? KIND_FACE.announcement;
                 return (
@@ -82,7 +84,7 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
                     data-record=""
                     data-sort={notice.createdAt ? new Date(notice.createdAt).toISOString() : ""}
                     data-label-text={`${notice.title} ${notice.body} ${notice.kind} ${names.get(notice.createdById ?? "") ?? ""}`}
-                    className="relative overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
+                    className="relative overflow-hidden rounded-[24px] border border-border bg-surface shadow-[var(--shadow-card)]"
                   >
                     <span className={`absolute inset-y-0 left-0 w-1.5 ${face.bar}`} aria-hidden />
                     <div className="px-4 py-3.5 pl-5">
@@ -106,25 +108,27 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
           )}
         </section>
         {canPost ? (
-          <Card id="post-notice" className="scroll-mt-4 xl:sticky xl:top-20">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Post</p>
-            <h2 className="mt-1 text-lg font-bold">New notice</h2>
-            <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">This publishes to the team board and the dashboard. It does not approve work or replace an SOP.</p>
-            <ActionForm action={createAnnouncement} submitLabel="Publish notice">
-              <Field label="Type">
-                <Select name="kind" defaultValue="announcement">
-                  <option value="announcement">Announcement / update</option>
-                  <option value="event_notice">Event notice</option>
-                  <option value="participation">Needs participation</option>
-                </Select>
-              </Field>
-              <Field label="Title"><Input name="title" required /></Field>
-              <Field label="Details"><Textarea name="body" required /></Field>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="requiresParticipation" /> Requires team participation
-              </label>
-            </ActionForm>
-          </Card>
+          <Drawer id="post-notice" label="Post a notice">
+            <Card>
+              <p className="text-xs font-bold text-primary">Post</p>
+              <h2 className="mt-1 text-lg font-bold">New notice</h2>
+              <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">This publishes to the team board and the dashboard. It does not approve work or replace an SOP.</p>
+              <ActionForm action={createAnnouncement} submitLabel="Publish notice">
+                <Field label="Type">
+                  <Select name="kind" defaultValue="announcement">
+                    <option value="announcement">Announcement / update</option>
+                    <option value="event_notice">Event notice</option>
+                    <option value="participation">Needs participation</option>
+                  </Select>
+                </Field>
+                <Field label="Title"><Input name="title" required /></Field>
+                <Field label="Details"><Textarea name="body" required /></Field>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="requiresParticipation" /> Requires team participation
+                </label>
+              </ActionForm>
+            </Card>
+          </Drawer>
         ) : (
           <Card className="xl:sticky xl:top-20">
             <h2 className="text-base font-bold">Reading the board</h2>

@@ -82,6 +82,7 @@ export default async function SkillsPage({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-5">
       <WorkHero
+        art="skills"
         illustration="skills"
         kicker="Skills"
         title="Observed work"
@@ -130,7 +131,7 @@ export default async function SkillsPage({ searchParams }: { searchParams: Promi
           {visibleGroups.map((group) => (
             <section key={group.category.id}>
               <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.12em] text-muted">{group.category.name}</h2>
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3 min-[1200px]:grid-cols-3">
                 {group.skills.map((skill) => {
                   const holders = assigned.filter((row) => row.skillId === skill.id);
                   const evidenceCount = evidence.filter((row) => holders.some((holder) => holder.id === row.personSkillId)).length;

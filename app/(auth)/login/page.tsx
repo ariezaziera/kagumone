@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, Suspense } from "react";
 import { useForm } from "react-hook-form";
@@ -22,7 +23,7 @@ function LoginForm() {
 
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       onSubmit={form.handleSubmit(async (values) => {
         setError(null);
         const result = await signInWithIdentifier({
@@ -38,26 +39,30 @@ function LoginForm() {
         router.refresh();
       })}
     >
+      <div className="pb-2">
+        <h2 className="text-[28px] font-extrabold tracking-tight">Welcome back</h2>
+        <p className="mt-1 text-sm text-muted">Sign in to continue to your workspace.</p>
+      </div>
       <Field label="Email or username">
-        <Input type="text" autoComplete="username" {...form.register("identifier")} />
+        <Input type="text" autoComplete="username" className="kagum-auth-input" {...form.register("identifier")} />
       </Field>
       <Field label="Password">
-        <PasswordInput autoComplete="current-password" {...form.register("password")} />
+        <PasswordInput autoComplete="current-password" className="kagum-auth-input" {...form.register("password")} />
       </Field>
-      <label className="flex items-center gap-2 text-sm text-secondary">
-        <input type="checkbox" {...form.register("remember")} /> Remember me
-      </label>
-      <p className="text-xs leading-relaxed text-secondary">Without Remember me, the session ends after 30 minutes away or when the browser closes. With it, the session ends after 8 hours away.</p>
-      {params.get("ended") === "1" ? <p className="text-sm text-secondary">Your session ended. Sign in again.</p> : null}
-      {error ? <p className="text-sm text-error">{error}</p> : null}
-      <Button className="w-full" type="submit" disabled={form.formState.isSubmitting}>
-        Log in
-      </Button>
-      <p className="text-sm">
-        <Link className="text-info" href="/forgot-password">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <label className="flex cursor-pointer items-center gap-2 text-secondary">
+          <input type="checkbox" className="h-4 w-4 accent-primary" {...form.register("remember")} /> Remember me
+        </label>
+        <Link className="font-semibold text-primary" href="/forgot-password">
           Forgot password
         </Link>
-      </p>
+      </div>
+      {params.get("ended") === "1" ? <p className="text-sm text-secondary">Your session ended. Sign in again.</p> : null}
+      {error ? <p className="text-sm text-error">{error}</p> : null}
+      <Button className="w-full py-3 text-base" type="submit" disabled={form.formState.isSubmitting}>
+        Log in <ArrowRight size={18} aria-hidden />
+      </Button>
+      <p className="text-center text-xs leading-relaxed text-muted">Without Remember me, the session ends after 30 minutes away or when the browser closes. With it, the session ends after 8 hours away.</p>
       <PersonaSwitcher />
     </form>
   );

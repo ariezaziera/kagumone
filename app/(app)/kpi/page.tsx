@@ -1,3 +1,4 @@
+import { Drawer } from "@/components/drawer";
 import { inArray } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -41,6 +42,7 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
   return (
     <div className="space-y-5">
       <WorkHero
+        art="kpi"
         illustration="kpi"
         kicker="KPI"
         title="Targets"
@@ -60,7 +62,7 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
         <Metric label="Periods" value={usedPeriods.length} note="Periods that contain a visible target." icon={CalendarRange} wash="bg-orange-soft" ink="text-orange" />
         <Metric label="With an actual" value={withActual} note="A separate actual has been recorded." icon={History} wash="bg-green-soft" ink="text-success" />
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="kagum-with-drawer">
         <section className="min-w-0 space-y-4">
           <ViewPills
             items={[
@@ -77,7 +79,7 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
           {filtered.length === 0 ? (
             <EmptyState illustration="kpi" title="No KPI target yet" body="An actual is recorded separately from the target. Nothing is filled in from task status." />
           ) : (
-            <RecordList className="space-y-3" sortLabel="Updated">
+            <RecordList className="kagum-records" sortLabel="Updated">
               {filtered.map((target) => {
                 const person = people.get(target.personId);
                 const span = periodName.get(target.periodId);
@@ -90,7 +92,7 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
                     data-record=""
                     data-sort={target.updatedAt ? new Date(target.updatedAt).toISOString() : ""}
                     data-label-text={`${person?.fullName ?? ""} ${target.category} ${span?.name ?? ""} ${target.targetValue}`}
-                    className="rounded-[18px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]"
+                    className="rounded-[24px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]"
                   >
                     <div className="flex items-start gap-3">
                       <PersonAvatar personId={target.personId} name={person?.fullName ?? "Person"} hasPhoto={Boolean(person?.photoStorageKey)} version={person?.updatedAt.getTime()} size="sm" />
@@ -102,11 +104,11 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
                     </div>
                     <dl className="mt-3 grid gap-2 sm:grid-cols-2">
                       <div className="rounded-[12px] bg-canvas px-3 py-2">
-                        <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Target</dt>
+                        <dt className="text-xs font-bold text-primary">Target</dt>
                         <dd className="mt-1 text-sm font-semibold">{target.targetValue} {readableLabel(target.unit)}</dd>
                       </div>
                       <div className="rounded-[12px] bg-canvas px-3 py-2">
-                        <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Recorded actual</dt>
+                        <dt className="text-xs font-bold text-primary">Recorded actual</dt>
                         <dd className="mt-1 text-sm font-semibold">{latest ? `${latest.actualValue} ${readableLabel(target.unit)}` : "None recorded"}</dd>
                         {latest?.evidence ? <dd className="mt-1 text-xs text-secondary">{latest.evidence}</dd> : null}
                         {actuals.length > 1 ? <dd className="mt-1 text-xs text-secondary">{actuals.length} actuals recorded. The latest is shown.</dd> : null}
@@ -135,30 +137,32 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
           )}
         </section>
         {canEdit ? (
-          <Card id="set-target" className="xl:sticky xl:top-20">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Set</p>
-            <h2 className="mt-1 text-lg font-bold">Target</h2>
-            <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Saving an existing target keeps the previous value in the history. This does not record an actual.</p>
-            <ActionForm action={upsertKpiTarget} submitLabel="Save KPI target">
-              <Field label="Person">
-                <Select name="personId" required>
-                  {peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => (
-                    <option key={person.id} value={person.id}>{person.fullName}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Period">
-                <Select name="periodId" required>
-                  {periods.map((item) => (
-                    <option key={item.id} value={item.id}>{item.name}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Category"><Input name="category" defaultValue="content" /></Field>
-              <Field label="Target"><Input name="targetValue" type="number" required /></Field>
-              <Field label="Reason"><Input name="reason" /></Field>
-            </ActionForm>
-          </Card>
+          <Drawer id="set-target" label="Set a target">
+            <Card>
+              <p className="text-xs font-bold text-primary">Set</p>
+              <h2 className="mt-1 text-lg font-bold">Target</h2>
+              <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Saving an existing target keeps the previous value in the history. This does not record an actual.</p>
+              <ActionForm action={upsertKpiTarget} submitLabel="Save KPI target">
+                <Field label="Person">
+                  <Select name="personId" required>
+                    {peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => (
+                      <option key={person.id} value={person.id}>{person.fullName}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Period">
+                  <Select name="periodId" required>
+                    {periods.map((item) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Category"><Input name="category" defaultValue="content" /></Field>
+                <Field label="Target"><Input name="targetValue" type="number" required /></Field>
+                <Field label="Reason"><Input name="reason" /></Field>
+              </ActionForm>
+            </Card>
+          </Drawer>
         ) : (
           <Card className="xl:sticky xl:top-20">
             <h2 className="text-base font-bold">Your targets</h2>

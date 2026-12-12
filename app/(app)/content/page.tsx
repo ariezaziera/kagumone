@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Drawer } from "@/components/drawer";
 import { Clapperboard, Megaphone, PenLine, Send } from "lucide-react";
 import { createContent } from "@/lib/actions/core";
 import { listContents, listProjects } from "@/lib/queries";
@@ -22,6 +23,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-5">
       <WorkHero
+        art="content"
         illustration="content"
         kicker="Content"
         title="Production board"
@@ -41,7 +43,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
         <Metric label="Ready to post" value={rows.filter((item) => item.stage === "ready_to_post").length} note="Approved and waiting for a publication record." icon={Send} wash="bg-orange-soft" ink="text-orange" href="/publishing" />
         <Metric label="Published" value={rows.filter((item) => item.stage === "published").length} note="A publication has been recorded." icon={Megaphone} wash="bg-green-soft" ink="text-success" href="/content?stage=published" />
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="kagum-with-drawer">
         <section className="min-w-0 space-y-4">
           <ViewPills
             items={[
@@ -58,14 +60,14 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
           {filtered.length === 0 ? (
             <EmptyState title="No content records" body="Create a content item to start the production and QC loop." />
           ) : (
-            <RecordList className="space-y-3" sortLabel="Publish">
+            <RecordList className="kagum-records" sortLabel="Publish">
               {filtered.map((item) => (
                 <article
                   key={item.id}
                   data-record=""
                   data-sort={item.plannedPublishAt ? new Date(item.plannedPublishAt).toISOString() : ""}
                   data-label-text={`${item.title} ${item.stage} ${item.platform ?? ""} ${item.pillar ?? ""} ${item.brief ?? ""}`}
-                  className="rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
+                  className="rounded-[24px] border border-border bg-surface shadow-[var(--shadow-card)]"
                 >
                   <Link href={`/content/${item.id}`} className="block px-4 py-3.5">
                     <span className="flex flex-wrap items-center gap-1.5">
@@ -85,31 +87,33 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
             </RecordList>
           )}
         </section>
-        <Card id="add-content" className="scroll-mt-4 xl:sticky xl:top-20">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">New record</p>
-          <h2 className="mt-1 text-lg font-bold">Add content</h2>
-          <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">A new record starts the production and QC loop. Planned is not the same as published.</p>
-          <ActionForm action={createContent} submitLabel="Create content">
-            <Field label="Title"><Input name="title" required /></Field>
-            <Field label="Pillar"><Input name="pillar" /></Field>
-            <Field label="Platform">
-              <Select name="platform">
-                <option value="instagram">Instagram</option>
-                <option value="facebook">Facebook</option>
-                <option value="tiktok">TikTok</option>
-              </Select>
-            </Field>
-            <Field label="Project">
-              <Select name="projectId">
-                <option value="">None</option>
-                {projects.map((project) => (
-                  <option key={project.id} value={project.id}>{project.name}</option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Brief"><Textarea name="brief" /></Field>
-          </ActionForm>
-        </Card>
+        <Drawer id="add-content" label="Add content">
+          <Card>
+            <p className="text-xs font-bold text-primary">New record</p>
+            <h2 className="mt-1 text-lg font-bold">Add content</h2>
+            <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">A new record starts the production and QC loop. Planned is not the same as published.</p>
+            <ActionForm action={createContent} submitLabel="Create content">
+              <Field label="Title"><Input name="title" required /></Field>
+              <Field label="Pillar"><Input name="pillar" /></Field>
+              <Field label="Platform">
+                <Select name="platform">
+                  <option value="instagram">Instagram</option>
+                  <option value="facebook">Facebook</option>
+                  <option value="tiktok">TikTok</option>
+                </Select>
+              </Field>
+              <Field label="Project">
+                <Select name="projectId">
+                  <option value="">None</option>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>{project.name}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Brief"><Textarea name="brief" /></Field>
+            </ActionForm>
+          </Card>
+        </Drawer>
       </div>
     </div>
   );

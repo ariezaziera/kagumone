@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Paperclip, Pin, PinOff, SendHorizontal, Star, Trash2, UserPlus, Users } from "lucide-react";
 import {
   addGroupChatMember,
   createGroupChat,
@@ -18,6 +19,7 @@ import {
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button, EmptyState, Input, Select, Textarea, buttonClass } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { ChatAvatar } from "./chat-avatar";
 
 function isNavigationError(error: unknown) {
   if (typeof error !== "object" || error === null || !("digest" in error)) return false;
@@ -59,7 +61,7 @@ function MessageText({ body, mine }: { body: string; mine: boolean }) {
 
 function messageActionClass(active: boolean, danger = false) {
   return cn(
-    "inline-flex min-h-8 cursor-pointer items-center rounded-[10px] border px-2 text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
+    "inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
     danger
       ? "border-error/40 bg-surface text-error hover:bg-primary-light"
       : active
@@ -143,60 +145,65 @@ export function ChatThread({
       {pinned ? (
         <button
           type="button"
-          className="border-b border-border bg-yellow-soft px-3 py-2 text-left text-xs text-text transition-colors hover:bg-yellow-soft/80"
+          className="flex items-center gap-2 border-b border-border bg-yellow-soft px-4 py-2.5 text-left text-xs text-text transition-colors hover:bg-yellow-soft/80 lg:px-6"
           onClick={() => document.getElementById(`message-${pinned.id}`)?.scrollIntoView({ block: "center" })}
         >
-          <span className="font-semibold">Pinned</span>
-          <span className="mt-0.5 block truncate">{pinned.authorName}: {pinned.body}</span>
+          <Pin size={14} className="shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 flex-1 truncate"><span className="font-semibold">Pinned · </span>{pinned.authorName}: {pinned.body}</span>
         </button>
       ) : null}
       {messages.length === 0 ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="chat-messages min-h-0 flex-1 overflow-y-auto">
           <EmptyState illustration="quiet" title="No messages yet" body={emptyBody} />
         </div>
       ) : (
-        <div className="chat-messages min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 lg:px-6">
+        <div className="chat-messages min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5 lg:px-8">
           {messages.map((message) => (
-            <article key={message.id} id={`message-${message.id}`} className={cn("chat-message flex max-w-[90%] flex-col sm:max-w-[80%] lg:max-w-[75%]", message.mine ? "ml-auto items-end" : "mr-auto items-start")}>
-              <div className={cn("chat-bubble rounded-[18px] px-4 py-3", message.deleted ? "bg-canvas text-muted" : message.mine ? "rounded-br-[6px] bg-primary text-white" : "rounded-bl-[6px] border border-border bg-surface text-text")}>
-                {message.mine || message.deleted ? null : <p className="mb-1 text-xs font-semibold text-primary">{message.authorName}</p>}
-                {message.deleted ? <p className="text-sm italic">Message deleted</p> : <MessageText body={message.body} mine={message.mine} />}
-                {message.file ? (
-                  message.file.mimeType?.startsWith("image/") ? (
-                    <a className="mt-2 block" href={`/api/files/${message.file.id}`} target="_blank" rel="noreferrer">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- /api/files needs the session cookie, which the next/image optimizer does not forward. */}
-                      <img src={`/api/files/${message.file.id}`} alt={message.file.filename} className="max-h-48 rounded-[12px]" />
-                    </a>
-                  ) : (
-                    <a className={cn("mt-1 block text-sm underline", message.mine ? "text-white" : "text-info")} href={`/api/files/${message.file.id}`}>
-                      {message.file.filename}
-                    </a>
-                  )
-                ) : null}
-                <p className={cn("mt-1 text-[11px]", message.mine && !message.deleted ? "text-white/80" : "text-muted")}>{message.timeLabel}</p>
-              </div>
-              {message.deleted ? null : (
-                <div className={cn("chat-message-actions mt-1 flex flex-wrap gap-1", message.mine ? "justify-end" : "justify-start")}>
-                  {canSend ? (
-                    <button type="button" className={messageActionClass(message.pinned)} onClick={() => void run(() => pinChatMessage(conversationId, message.id, !message.pinned))}>
-                      {message.pinned ? "Unpin" : "Pin"}
-                    </button>
+            <article key={message.id} id={`message-${message.id}`} className={cn("chat-message flex max-w-[92%] items-end gap-2 sm:max-w-[82%] lg:max-w-[72%]", message.mine ? "ml-auto flex-row-reverse" : "mr-auto")}>
+              {message.mine ? null : <ChatAvatar kind="person" name={message.authorName} size="sm" className="mb-6" />}
+              <div className={cn("flex min-w-0 flex-col", message.mine ? "items-end" : "items-start")}>
+                <div className={cn("chat-bubble rounded-[22px] px-4 py-2.5", message.deleted ? "bg-canvas text-muted" : message.mine ? "chat-bubble-mine rounded-br-[6px] text-white" : "chat-bubble-theirs rounded-bl-[6px] bg-surface text-text")}>
+                  {message.mine || message.deleted ? null : <p className="mb-0.5 text-xs font-bold text-primary">{message.authorName}</p>}
+                  {message.deleted ? <p className="text-sm italic">Message deleted</p> : <MessageText body={message.body} mine={message.mine} />}
+                  {message.file ? (
+                    message.file.mimeType?.startsWith("image/") ? (
+                      <a className="mt-2 block" href={`/api/files/${message.file.id}`} target="_blank" rel="noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- /api/files needs the session cookie, which the next/image optimizer does not forward. */}
+                        <img src={`/api/files/${message.file.id}`} alt={message.file.filename} className="max-h-48 rounded-[14px]" />
+                      </a>
+                    ) : (
+                      <a className={cn("mt-1.5 flex items-center gap-1.5 rounded-[12px] px-2.5 py-1.5 text-sm underline", message.mine ? "bg-white/15 text-white" : "bg-canvas text-info")} href={`/api/files/${message.file.id}`}>
+                        <Paperclip size={14} aria-hidden /> {message.file.filename}
+                      </a>
+                    )
                   ) : null}
-                  <button type="button" className={messageActionClass(message.starred)} onClick={() => void run(() => starChatMessage(message.id, !message.starred))}>
-                    {message.starred ? "Unstar" : "Star"}
-                  </button>
-                  {message.canDelete ? (
-                    <ConfirmAction
-                      label="Delete message"
-                      prompt="Delete this message for everyone?"
-                      className={messageActionClass(false, true)}
-                      onConfirm={() => void run(() => removeChatMessage(message.id))}
-                    >
-                      Delete
-                    </ConfirmAction>
-                  ) : null}
+                  <p className={cn("mt-1 text-[11px]", message.mine && !message.deleted ? "text-white/80" : "text-muted")}>{message.timeLabel}</p>
                 </div>
-              )}
+                {message.deleted ? null : (
+                  <div className={cn("chat-message-actions mt-1 flex flex-wrap gap-1", message.mine ? "justify-end" : "justify-start")}>
+                    {canSend ? (
+                      <button type="button" className={messageActionClass(message.pinned)} onClick={() => void run(() => pinChatMessage(conversationId, message.id, !message.pinned))}>
+                        {message.pinned ? <PinOff size={12} aria-hidden /> : <Pin size={12} aria-hidden />}
+                        {message.pinned ? "Unpin" : "Pin"}
+                      </button>
+                    ) : null}
+                    <button type="button" className={messageActionClass(message.starred)} onClick={() => void run(() => starChatMessage(message.id, !message.starred))}>
+                      <Star size={12} aria-hidden />
+                      {message.starred ? "Unstar" : "Star"}
+                    </button>
+                    {message.canDelete ? (
+                      <ConfirmAction
+                        label="Delete message"
+                        prompt="Delete this message for everyone?"
+                        className={messageActionClass(false, true)}
+                        onConfirm={() => void run(() => removeChatMessage(message.id))}
+                      >
+                        <Trash2 size={12} aria-hidden /> Delete
+                      </ConfirmAction>
+                    ) : null}
+                  </div>
+                )}
+              </div>
             </article>
           ))}
           <div ref={endRef} />
@@ -217,7 +224,7 @@ export function ChatComposer({ conversationId, disabled }: { conversationId: str
 
   return (
     <form
-      className="chat-composer border-t border-border bg-surface p-3 lg:px-5 lg:py-4"
+      className="chat-composer border-t border-border p-3 lg:px-6 lg:py-4"
       onSubmit={async (event) => {
         event.preventDefault();
         if (disabled || pending) return;
@@ -244,25 +251,10 @@ export function ChatComposer({ conversationId, disabled }: { conversationId: str
         }
       }}
     >
-      <Textarea
-        className="min-h-[76px] resize-none rounded-[14px] border-border bg-canvas px-4 py-3 focus:bg-surface"
-        value={body}
-        onChange={(event) => setBody(event.target.value)}
-        rows={2}
-        maxLength={2000}
-        placeholder={disabled ? "This account cannot send messages." : "Write a message or paste a link"}
-        disabled={disabled || pending}
-        aria-label="Message"
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
-          }
-        }}
-      />
-      <div className="mt-2 flex items-center gap-2">
-        <label className={buttonClass("secondary", cn("cursor-pointer px-2.5 py-1.5 text-xs", (disabled || pending) && "pointer-events-none opacity-50"))}>
-          Attach file
+      <div className="chat-composer-box flex items-end gap-2 rounded-[28px] border border-border bg-canvas p-2 transition-colors focus-within:border-primary focus-within:bg-surface">
+        <label className={cn("flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-secondary transition-colors hover:bg-primary-light hover:text-primary", (disabled || pending) && "pointer-events-none opacity-50")} title="Attach file (up to 8 MB)">
+          <Paperclip size={18} aria-hidden />
+          <span className="sr-only">Attach file</span>
           <input
             ref={fileRef}
             className="sr-only"
@@ -272,12 +264,33 @@ export function ChatComposer({ conversationId, disabled }: { conversationId: str
             onChange={(event) => setFileName(event.target.files?.[0]?.name ?? null)}
           />
         </label>
-        <span className="min-w-0 flex-1 truncate text-xs text-muted">{fileName ?? "Enter to send. Files up to 8 MB."}</span>
-        <Button type="submit" className="shrink-0" disabled={disabled || pending || (body.trim().length === 0 && !fileName)}>
-          Send
-        </Button>
+        <Textarea
+          className="field-sizing-content max-h-32 min-h-10 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-1 py-2.5 shadow-none focus:bg-transparent focus:shadow-none focus:ring-0"
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          rows={1}
+          maxLength={2000}
+          placeholder={disabled ? "This account cannot send messages." : "Write a message…"}
+          disabled={disabled || pending}
+          aria-label="Message"
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
+        />
+        <button
+          type="submit"
+          aria-label="Send"
+          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow-[var(--shadow-card)] transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-40"
+          disabled={disabled || pending || (body.trim().length === 0 && !fileName)}
+        >
+          <SendHorizontal size={18} aria-hidden />
+        </button>
       </div>
-      {error ? <p className="mt-2 text-sm text-error">{error}</p> : null}
+      <p className="mt-1.5 truncate px-3 text-[11px] text-muted">{fileName ? `Attached: ${fileName}` : "Enter to send, Shift+Enter for a new line."}</p>
+      {error ? <p className="mt-1 px-3 text-sm text-error">{error}</p> : null}
     </form>
   );
 }
@@ -297,14 +310,15 @@ export function ChatHeaderActions({
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
       <Button
         type="button"
-        variant={pinned ? "secondary" : "ghost"}
-        className="px-2.5 py-1.5 text-xs"
+        variant={pinned ? "primary" : "secondary"}
+        className="gap-1 px-3 py-1.5 text-xs"
         onClick={() =>
           void pinChat(conversationId, !pinned)
             .then(() => router.refresh())
             .catch((err) => setError(err instanceof Error ? err.message : "Unable to pin this chat."))
         }
       >
+        {pinned ? <PinOff size={13} aria-hidden /> : <Pin size={13} aria-hidden />}
         {pinned ? "Unpin chat" : "Pin chat"}
       </Button>
       {closeLabel ? (
@@ -373,8 +387,8 @@ export function GroupMembers({
   canManage: boolean;
 }) {
   return (
-    <aside className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]">
-      <div className="flex items-start justify-between gap-2 border-b border-border px-3 py-3">
+    <aside className="kagum-chat-panel flex h-full min-h-0 w-full flex-col overflow-hidden">
+      <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-4">
         <div>
           <h2 className="text-sm font-bold text-text">Members</h2>
           <p className="text-xs text-secondary">{members.length} {members.length === 1 ? "person" : "people"}</p>
@@ -385,10 +399,8 @@ export function GroupMembers({
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto py-1">
         {members.map((member) => (
-          <li key={member.id} className="flex items-center gap-2 px-3 py-2">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-charcoal text-xs font-bold text-white">
-              {member.name.trim().charAt(0).toUpperCase() || "?"}
-            </span>
+          <li key={member.id} className="mx-2 flex items-center gap-3 rounded-[16px] px-3 py-2 hover:bg-canvas">
+            <ChatAvatar kind="person" name={member.name} seed={member.id} size="sm" />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold text-text">{member.you ? `${member.name} (you)` : member.name}</span>
               {member.owner ? <span className="block text-[11px] text-muted">Created this group</span> : null}
@@ -404,13 +416,13 @@ export function GroupMembers({
 export function ChatStartPanels({ people }: { people: { id: string; name: string }[] }) {
   const [panel, setPanel] = useState<"direct" | "group" | null>(null);
   return (
-    <section className="shrink-0 border-b border-border bg-surface px-4 pb-4 pt-1">
+    <section className="shrink-0 border-b border-border px-4 pb-4 pt-3">
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant={panel === "direct" ? "primary" : "secondary"} className="px-2 py-1.5 text-xs" onClick={() => setPanel((current) => (current === "direct" ? null : "direct"))}>
-          Private chat
+        <Button type="button" variant={panel === "direct" ? "primary" : "secondary"} className="gap-1 px-2 py-2 text-xs" onClick={() => setPanel((current) => (current === "direct" ? null : "direct"))}>
+          <UserPlus size={14} aria-hidden /> Private chat
         </Button>
-        <Button type="button" variant={panel === "group" ? "primary" : "secondary"} className="px-2 py-1.5 text-xs" onClick={() => setPanel((current) => (current === "group" ? null : "group"))}>
-          New group
+        <Button type="button" variant={panel === "group" ? "primary" : "secondary"} className="gap-1 px-2 py-2 text-xs" onClick={() => setPanel((current) => (current === "group" ? null : "group"))}>
+          <Users size={14} aria-hidden /> New group
         </Button>
       </div>
       {panel === "direct" ? (

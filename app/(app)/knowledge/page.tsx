@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Drawer } from "@/components/drawer";
 import { redirect } from "next/navigation";
 import { BookOpen, Layers, Users } from "lucide-react";
 import { saveKnowledge } from "@/lib/actions/core";
@@ -37,6 +38,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-5">
       <WorkHero
+        art="knowledge"
         illustration="knowledge"
         kicker="Knowledge"
         title="How the work is done"
@@ -55,7 +57,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
         <Metric label="Categories" value={categories.length} note="Groups already used on articles." icon={Layers} wash="bg-blue-soft" ink="text-info" />
         <Metric label="Authors" value={owners.size} note="People recorded as the owner." icon={Users} wash="bg-pink-soft" ink="text-pink" href="/team" />
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="kagum-with-drawer">
         <section className="min-w-0 space-y-4">
           <ViewPills
             items={[
@@ -72,7 +74,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
           {filtered.length === 0 ? (
             <EmptyState illustration="knowledge" title="No published articles in this view" body="An article appears here after it is published." />
           ) : (
-            <RecordList className="space-y-3" sortLabel="Updated">
+            <RecordList className="kagum-records" sortLabel="Updated">
               {filtered.map((article) => {
                 const owner = article.ownerId ? peopleById.get(article.ownerId) : null;
                 const history = versionCount.get(article.id) ?? 0;
@@ -83,7 +85,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
                     data-record=""
                     data-sort={article.updatedAt ? new Date(article.updatedAt).toISOString() : ""}
                     data-label-text={`${article.title} ${article.category} ${article.body} ${owner?.fullName ?? ""}`}
-                    className="rounded-[18px] border border-border bg-surface px-4 py-4 shadow-[var(--shadow-card)]"
+                    className="rounded-[24px] border border-border bg-surface px-4 py-4 shadow-[var(--shadow-card)]"
                   >
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge tone="purple">{readableLabel(article.category)}</Badge>
@@ -122,20 +124,22 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
           )}
         </section>
         {canManage ? (
-          <Card id="publish" className="xl:sticky xl:top-20">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Publish</p>
-            <h2 className="mt-1 text-lg font-bold">New article</h2>
-            <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">A published article is an SOP or guide. It is separate from a team notice.</p>
-            <ActionForm action={saveKnowledge} submitLabel="Publish article">
-              <Field label="Title"><Input name="title" required /></Field>
-              <Field label="Category">
-                <Select name="category" defaultValue="SOP">
-                  {CATEGORY_OPTIONS.map((item) => <option key={item} value={item}>{readableLabel(item)}</option>)}
-                </Select>
-              </Field>
-              <Field label="Body"><Textarea name="body" required /></Field>
-            </ActionForm>
-          </Card>
+          <Drawer id="publish" label="New article">
+            <Card>
+              <p className="text-xs font-bold text-primary">Publish</p>
+              <h2 className="mt-1 text-lg font-bold">New article</h2>
+              <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">A published article is an SOP or guide. It is separate from a team notice.</p>
+              <ActionForm action={saveKnowledge} submitLabel="Publish article">
+                <Field label="Title"><Input name="title" required /></Field>
+                <Field label="Category">
+                  <Select name="category" defaultValue="SOP">
+                    {CATEGORY_OPTIONS.map((item) => <option key={item} value={item}>{readableLabel(item)}</option>)}
+                  </Select>
+                </Field>
+                <Field label="Body"><Textarea name="body" required /></Field>
+              </ActionForm>
+            </Card>
+          </Drawer>
         ) : (
           <Card>
             <p className="text-sm leading-relaxed text-secondary">You can read published articles. Publishing and updates use the knowledge permission.</p>

@@ -53,6 +53,7 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
         All people
       </Link>
       <WorkHero
+        art="team"
         illustration="team"
         kicker="Team"
         title={person.fullName}
@@ -71,30 +72,30 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
             <div className="flex items-start gap-3">
               <PersonAvatar personId={person.id} name={person.fullName} hasPhoto={Boolean(person.photoStorageKey)} version={person.updatedAt.getTime()} />
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Profile</p>
+                <p className="text-xs font-bold text-primary">Profile</p>
                 <h2 className="mt-1 text-lg font-bold">{person.preferredName || person.fullName}</h2>
                 {person.preferredName ? <p className="text-xs text-secondary">Full name {person.fullName}</p> : null}
               </div>
             </div>
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Email</dt>
+                <dt className="text-xs font-bold text-primary">Email</dt>
                 <dd className="mt-1 break-all text-sm font-semibold">{visibleSignInEmail(person.email) ?? "Not set yet"}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Username</dt>
+                <dt className="text-xs font-bold text-primary">Username</dt>
                 <dd className="mt-1 text-sm font-semibold">{person.username ?? "Not set yet"}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Last working day</dt>
+                <dt className="text-xs font-bold text-primary">Last working day</dt>
                 <dd className="mt-1 text-sm font-semibold">{formatDate(person.lastWorkingDay)}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Department</dt>
+                <dt className="text-xs font-bold text-primary">Department</dt>
                 <dd className="mt-1 text-sm font-semibold">{department?.name ?? "No department"}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Status</dt>
+                <dt className="text-xs font-bold text-primary">Status</dt>
                 <dd className="mt-1 text-sm font-semibold">{readableLabel(person.organizationalStatus)}</dd>
               </div>
             </dl>

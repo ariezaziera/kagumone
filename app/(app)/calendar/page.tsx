@@ -202,6 +202,7 @@ export default async function CalendarPage({
   return (
     <div className="space-y-5">
       <WorkHero
+        art="calendar"
         illustration="calendar"
         kicker="Calendar"
         title={view === "day" ? selectedLabel : rangeLabel}
@@ -226,7 +227,7 @@ export default async function CalendarPage({
         }
       />
 
-      <div className="flex flex-col gap-3 rounded-[18px] border border-border bg-surface p-3 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between sm:p-4">
+      <div className="flex flex-col gap-3 rounded-[24px] border border-border bg-surface p-3 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div className="flex items-center gap-2">
           <Link href={href(view, previous)} aria-label="Previous" className={iconButtonClass("h-9 w-9 rounded-full border border-border bg-surface hover:border-[#f0b4b6] hover:bg-primary-light")}>
             <ChevronLeft size={16} />
@@ -270,7 +271,7 @@ export default async function CalendarPage({
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[272px_minmax(0,1fr)]">
         <aside className="order-2 space-y-4 lg:sticky lg:top-20 lg:order-1">
-          <Card className="p-3">
+          <Card className="hidden p-3 lg:block">
             <div className="mb-2 flex items-center justify-between px-1">
               <p className="text-sm font-semibold">{new Intl.DateTimeFormat("en-MY", { month: "long", year: "numeric", timeZone: "Asia/Kuala_Lumpur" }).format(selectedDate)}</p>
               <div className="flex gap-1">
@@ -316,7 +317,7 @@ export default async function CalendarPage({
           </Card>
 
           <Card accent="orange">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Selected date</p>
+            <p className="text-xs font-bold text-primary">Selected date</p>
             <p className="mt-1 text-base font-bold">{selectedLabel}</p>
             <ul className="kagum-list mt-3">
               {summary.map((item) => {
@@ -336,7 +337,7 @@ export default async function CalendarPage({
             </ul>
           </Card>
 
-          <Card>
+          <Card className="hidden lg:block">
             <h2 className="text-sm font-bold">How to read the colors</h2>
             <ul className="mt-3 space-y-3">
               {MARKS.map((mark) => (

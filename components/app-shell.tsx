@@ -123,7 +123,7 @@ function SidebarGroup({
   const waiting = items.reduce((sum, item) => sum + (counts[item.href] ?? 0), 0);
   const linkClass = (href: string) =>
     cn(
-      "flex items-center gap-2 rounded-[12px] px-2 py-1.5 text-sm transition-colors",
+      "flex items-center gap-2.5 rounded-full px-3 py-2 text-sm transition-colors",
       navItemIsActive(pathname, href) ? "bg-primary-light font-semibold text-primary" : "text-secondary hover:bg-canvas active:bg-charcoal-soft",
     );
 
@@ -131,9 +131,9 @@ function SidebarGroup({
     const Icon = NAV_ICONS[item.href] ?? LayoutDashboard;
     const count = counts[item.href] ?? 0;
     return (
-      <Link href={item.href} className={cn(linkClass(item.href), iconWrap && "pl-2")} title={count > 0 ? `${item.label}, ${countLabel(count)} waiting` : item.label}>
+      <Link href={item.href} className={cn(linkClass(item.href), iconWrap && "pl-1.5")} title={count > 0 ? `${item.label}, ${countLabel(count)} waiting` : item.label}>
         {iconWrap ? (
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-canvas text-charcoal">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-current shadow-[var(--shadow-card)]">
             <Icon size={14} aria-hidden />
           </span>
         ) : (
@@ -161,7 +161,7 @@ function SidebarGroup({
       <button
         type="button"
         className={cn(
-          "flex w-full cursor-pointer items-center justify-between rounded-[12px] px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors",
+          "flex w-full cursor-pointer items-center justify-between rounded-full px-3 py-1.5 text-left text-xs font-semibold transition-colors",
           active ? "text-primary" : "text-muted hover:bg-canvas hover:text-secondary active:bg-charcoal-soft",
         )}
         aria-expanded={open}
@@ -237,7 +237,7 @@ export function AppShell({
   }
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background">
+    <div className="kagum-app flex h-dvh flex-col overflow-hidden">
       {isDev ? (
         <div className="shrink-0 bg-charcoal px-4 py-1 text-center text-xs text-white">
           Development environment — demo personas are not production people.
@@ -249,7 +249,7 @@ export function AppShell({
       <div className="flex min-h-0 flex-1">
         <aside
           className={cn(
-            "fixed inset-y-0 z-40 flex w-64 flex-col border-r border-border bg-surface lg:static lg:h-full lg:shrink-0",
+            "fixed inset-y-0 z-40 flex w-64 flex-col rounded-r-[28px] bg-surface shadow-[var(--shadow-card)] lg:static lg:m-3 lg:mr-0 lg:shrink-0 lg:rounded-[28px]",
             open ? "flex" : "hidden lg:flex",
           )}
         >
@@ -281,7 +281,7 @@ export function AppShell({
           </div>
         </aside>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <header className="z-20 flex shrink-0 items-center gap-2 border-b border-border bg-surface px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+          <header className="z-20 mx-3 mt-3 flex shrink-0 items-center gap-2 rounded-full bg-surface/80 px-3 py-2 shadow-[var(--shadow-card)] backdrop-blur sm:gap-3 sm:px-4 lg:mx-5">
             <button className={cn(iconButtonClass("relative p-1.5 lg:hidden"))} onClick={() => setOpen(true)} aria-label="Open menu">
               <Menu size={18} />
               <CountBadge
@@ -303,7 +303,7 @@ export function AppShell({
               <summary className={buttonClass("primary", "kagum-menu-open list-none px-2.5 py-1.5 sm:px-3")}>
                 <Plus size={14} /> <span className="hidden sm:inline">New</span>
               </summary>
-              <div className="absolute right-0 z-30 mt-2 w-52 rounded-[16px] border border-border bg-surface p-2 text-sm shadow-[var(--shadow-lift)]">
+              <div className="absolute right-0 z-30 mt-2 w-52 rounded-[20px] border border-border bg-surface p-2 text-sm shadow-[var(--shadow-lift)]">
                 {can("task:create") ? <Link className="block rounded-[10px] px-2 py-1.5 transition-colors hover:bg-primary-light active:bg-[#f8d4d6]" href="/tasks#create-task">Create Task</Link> : null}
                 {can("task:create") ? <Link className="block rounded-[10px] px-2 py-1.5 transition-colors hover:bg-primary-light active:bg-[#f8d4d6]" href="/projects#create-project">New Project</Link> : null}
                 {can("content:create") ? <Link className="block rounded-[10px] px-2 py-1.5 transition-colors hover:bg-primary-light active:bg-[#f8d4d6]" href="/content#add-content">Add Content</Link> : null}
@@ -319,7 +319,7 @@ export function AppShell({
           <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5 pb-28 lg:px-8 lg:py-6 lg:pb-6">{children}</main>
         </div>
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid border-t border-border bg-surface pb-[max(0.35rem,env(safe-area-inset-bottom))] lg:hidden" style={{ gridTemplateColumns: `repeat(${MOBILE_NAV.length}, minmax(0, 1fr))` }}>
+      <nav className="fixed inset-x-3 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-20 grid rounded-[26px] border border-border/70 bg-surface/90 py-1 shadow-[var(--shadow-lift)] backdrop-blur lg:hidden" style={{ gridTemplateColumns: `repeat(${MOBILE_NAV.length}, minmax(0, 1fr))` }}>
         {MOBILE_NAV.map((item) => {
           const Icon = MOBILE_ICONS[item.href] ?? Menu;
           const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
@@ -336,7 +336,7 @@ export function AppShell({
             >
               <span
                 className={cn(
-                  "relative flex h-8 w-8 items-center justify-center rounded-[12px] transition-colors",
+                  "relative flex h-8 w-12 items-center justify-center rounded-full transition-colors",
                   active ? "bg-primary-light" : "group-hover:bg-canvas group-active:bg-charcoal-soft",
                 )}
               >

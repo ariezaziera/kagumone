@@ -37,6 +37,7 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
         All content
       </Link>
       <WorkHero
+        art="content"
         illustration="content"
         kicker="Content"
         title={content.title}
@@ -50,8 +51,8 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
           </>
         }
       />
-      <div className="rounded-[18px] border border-border bg-surface p-3 shadow-[var(--shadow-card)] sm:p-4">
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Stage</p>
+      <div className="rounded-[24px] border border-border bg-surface p-3 shadow-[var(--shadow-card)] sm:p-4">
+        <p className="mb-3 text-xs font-bold text-primary">Stage</p>
         <ol className="flex gap-2 overflow-x-auto pb-1">
           {CONTENT_STAGES.map((stage, index) => {
             const state = current < 0 ? "upcoming" : index < current ? "done" : index === current ? "current" : "upcoming";
@@ -72,25 +73,25 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.9fr)]">
         <Card>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">The piece</p>
+          <p className="text-xs font-bold text-primary">The piece</p>
           <h2 className="mt-1 text-lg font-bold">Brief and copy</h2>
           <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-secondary">{content.brief || "No brief yet."}</p>
           {content.caption ? <p className="mt-3 whitespace-pre-wrap rounded-[14px] bg-canvas px-3 py-2.5 text-sm">{content.caption}</p> : null}
           <dl className="mt-4 grid gap-3 sm:grid-cols-2">
             <div>
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Project</dt>
+              <dt className="text-xs font-bold text-primary">Project</dt>
               <dd className="mt-1 text-sm font-semibold">{project ? <Link className="text-info" href={`/projects/${project.id}`}>{project.name}</Link> : "—"}</dd>
             </div>
             <div>
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Owner</dt>
+              <dt className="text-xs font-bold text-primary">Owner</dt>
               <dd className="mt-1 text-sm font-semibold">{content.ownerId ? names.get(content.ownerId) ?? "—" : "—"}</dd>
             </div>
             <div>
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Planned publish</dt>
+              <dt className="text-xs font-bold text-primary">Planned publish</dt>
               <dd className="mt-1 text-sm font-semibold">{formatDateTime(content.plannedPublishAt)}</dd>
             </div>
             <div>
-              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Actual publish</dt>
+              <dt className="text-xs font-bold text-primary">Actual publish</dt>
               <dd className="mt-1 text-sm font-semibold">{formatDateTime(content.actualPublishAt)}</dd>
             </div>
           </dl>

@@ -9,12 +9,12 @@ export default function Loading() {
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="kagum-skeleton h-24 rounded-[18px]" />
-        <div className="kagum-skeleton h-24 rounded-[18px]" />
-        <div className="kagum-skeleton h-24 rounded-[18px]" />
-        <div className="kagum-skeleton h-24 rounded-[18px]" />
+        <div className="kagum-skeleton h-24 rounded-[24px]" />
+        <div className="kagum-skeleton h-24 rounded-[24px]" />
+        <div className="kagum-skeleton h-24 rounded-[24px]" />
+        <div className="kagum-skeleton h-24 rounded-[24px]" />
       </div>
-      <div className="kagum-skeleton h-40 rounded-[18px]" />
+      <div className="kagum-skeleton h-40 rounded-[24px]" />
       <p className="text-sm text-secondary">Loading records…</p>
     </div>
   );

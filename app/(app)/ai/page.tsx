@@ -28,6 +28,7 @@ export default function AiPage() {
   return (
     <div className="space-y-5">
       <WorkHero
+        art="ai"
         illustration="ai"
         kicker="AI Assistant"
         title="Ask the records"
@@ -60,7 +61,7 @@ export default function AiPage() {
             ))}
           </div>
           <form
-            className="space-y-3 rounded-[18px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
+            className="space-y-3 rounded-[24px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
             onSubmit={async (event) => {
               event.preventDefault();
               const q = question.trim();
@@ -88,7 +89,7 @@ export default function AiPage() {
           </form>
           {answer ? (
             <Card accent="purple">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Answer</p>
+              <p className="text-xs font-bold text-primary">Answer</p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-text">{answer}</p>
             </Card>
           ) : null}
@@ -96,7 +97,7 @@ export default function AiPage() {
             <div className="grid gap-3 sm:grid-cols-3">
               {(["recorded", "inferred", "suggested"] as const).map((key) => (
                 <div key={key} className="rounded-[16px] border border-border bg-surface px-3 py-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{readableLabel(key)}</p>
+                  <p className="text-xs font-bold text-primary">{readableLabel(key)}</p>
                   <p className="mt-1 text-xs leading-relaxed text-secondary">{labels[key]}</p>
                 </div>
               ))}
@@ -104,7 +105,7 @@ export default function AiPage() {
           ) : null}
         </div>
         <Card className="xl:sticky xl:top-20">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Sources</p>
+          <p className="text-xs font-bold text-primary">Sources</p>
           <h2 className="mt-1 text-lg font-bold">Records used</h2>
           {sources.length === 0 ? (
             <p className="mt-3 text-sm text-secondary">Matching projects, tasks, articles, and recent activity appear here after you ask.</p>

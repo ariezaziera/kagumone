@@ -22,6 +22,7 @@ export default async function KanbanPage() {
   return (
     <div className="space-y-5">
       <WorkHero
+        art="kanban"
         illustration="tasks"
         kicker="Kanban"
         title="Status lanes"

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Drawer } from "@/components/drawer";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { GitFork, UserPlus, Users } from "lucide-react";
@@ -42,6 +43,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   return (
     <div className="space-y-5">
       <WorkHero
+        art="team"
         illustration="team"
         kicker="Team"
         title="People"
@@ -61,7 +63,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         <Metric label="Reporting links" value={reporting.length} note="Active links, up to three superiors each." icon={GitFork} wash="bg-purple-soft" ink="text-purple" href="#org-chart" />
       </div>
       <Card id="org-chart">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Organization</p>
+        <p className="text-xs font-bold text-primary">Organization</p>
         <h2 className="mt-1 text-lg font-bold">Who reports to whom</h2>
         <p className="mb-4 mt-1 text-sm text-secondary">Each row sits under the people they report to. Someone with more than one superior stays on one card and names every person they report to.</p>
         <OrgChart
@@ -76,7 +78,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           edges={reporting.map((row) => ({ personId: row.personId, superiorId: row.superiorId }))}
         />
       </Card>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="kagum-with-drawer">
         <section className="min-w-0 space-y-4">
           <ViewPills
             items={[
@@ -93,7 +95,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           {filtered.length === 0 ? (
             <EmptyState illustration="team" title="No one in this view" body="The directory lists people and their reporting links." />
           ) : (
-            <RecordList className="space-y-3">
+            <RecordList className="kagum-records">
               {filtered.map((person) => {
                 const reportsTo = reporting.filter((row) => row.personId === person.id).map((row) => peopleRows.find((item) => item.id === row.superiorId)?.fullName).filter((name): name is string => Boolean(name));
                 return (
@@ -101,7 +103,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                     key={person.id}
                     data-record=""
                     data-label-text={`${person.fullName} ${person.username ?? ""} ${person.positionTitle ?? ""} ${departmentData.byPerson.get(person.id)?.name ?? ""} ${person.employmentType} ${person.organizationalStatus}`}
-                    className="rounded-[18px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]"
+                    className="rounded-[24px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]"
                   >
                     <Link href={`/team/${person.id}`} className="flex items-start gap-3">
                       <PersonAvatar personId={person.id} name={person.fullName} hasPhoto={Boolean(person.photoStorageKey)} version={person.updatedAt.getTime()} size="sm" />
@@ -128,17 +130,19 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
             </RecordList>
           )}
         </section>
-        <div className="space-y-4 xl:sticky xl:top-20">
+        <div className="kagum-actions">
           {canInvite ? (
-            <Card id="create-account">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Account</p>
-              <h2 className="mt-1 text-lg font-bold">Create account</h2>
-              <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">An email or a username is enough to sign in. The one left blank can be added later on the profile. The first password is temporary and must be replaced.</p>
-              <CreateMemberForm
-                roles={roleRows.map((role) => ({ id: role.id, key: role.key, name: role.name }))}
-                departments={activeDepartments.map((department) => ({ id: department.id, name: department.name }))}
-              />
-            </Card>
+            <Drawer id="create-account" label="Create account">
+              <Card>
+                <p className="text-xs font-bold text-primary">Account</p>
+                <h2 className="mt-1 text-lg font-bold">Create account</h2>
+                <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">An email or a username is enough to sign in. The one left blank can be added later on the profile. The first password is temporary and must be replaced.</p>
+                <CreateMemberForm
+                  roles={roleRows.map((role) => ({ id: role.id, key: role.key, name: role.name }))}
+                  departments={activeDepartments.map((department) => ({ id: department.id, name: department.name }))}
+                />
+              </Card>
+            </Drawer>
           ) : (
             <Card>
               <h2 className="text-base font-bold">Accounts</h2>
@@ -146,26 +150,28 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
             </Card>
           )}
           {canEditTeam ? (
-            <Card>
-              <h2 className="text-base font-bold">Add a reporting link</h2>
-              <p className="mb-3 mt-1 text-xs leading-relaxed text-secondary">Up to three superiors. The chart updates from these links.</p>
-              <ActionForm action={setReporting} submitLabel="Add reporting link">
-                <Field label="Person">
-                  <Select name="personId" required>
-                    {peopleRows.map((person) => (
-                      <option key={person.id} value={person.id}>{person.fullName}</option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label="Reports to">
-                  <Select name="superiorId" required>
-                    {peopleRows.map((person) => (
-                      <option key={person.id} value={person.id}>{person.fullName}</option>
-                    ))}
-                  </Select>
-                </Field>
-              </ActionForm>
-            </Card>
+            <Drawer id="reporting-link" label="Reporting link">
+              <Card>
+                <h2 className="text-base font-bold">Add a reporting link</h2>
+                <p className="mb-3 mt-1 text-xs leading-relaxed text-secondary">Up to three superiors. The chart updates from these links.</p>
+                <ActionForm action={setReporting} submitLabel="Add reporting link">
+                  <Field label="Person">
+                    <Select name="personId" required>
+                      {peopleRows.map((person) => (
+                        <option key={person.id} value={person.id}>{person.fullName}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Reports to">
+                    <Select name="superiorId" required>
+                      {peopleRows.map((person) => (
+                        <option key={person.id} value={person.id}>{person.fullName}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                </ActionForm>
+              </Card>
+            </Drawer>
           ) : null}
         </div>
       </div>

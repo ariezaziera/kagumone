@@ -40,6 +40,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   return (
     <div className="space-y-5">
       <WorkHero
+        art="notifications"
         illustration="quiet"
         kicker="Notifications"
         title="Your inbox"
@@ -70,7 +71,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
           body={view === "unread" ? "Every notification has been marked read." : "New events that need you will show the record they belong to."}
         />
       ) : (
-        <RecordList className="space-y-3" sortLabel="When">
+        <RecordList className="kagum-records" sortLabel="When">
           {filtered.map((row) => {
             const href = row.href && row.href !== "#" ? row.href : null;
             return (
@@ -79,7 +80,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                 data-record=""
                 data-sort={row.createdAt ? new Date(row.createdAt).toISOString() : ""}
                 data-label-text={`${row.title} ${row.body} ${row.kind}`}
-                className="relative overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
+                className="relative overflow-hidden rounded-[24px] border border-border bg-surface shadow-[var(--shadow-card)]"
               >
                 <span className={`absolute inset-y-0 left-0 w-1.5 ${KIND_BAR[row.kind] ?? "bg-charcoal"}`} aria-hidden />
                 <div className="px-4 py-3.5 pl-5">

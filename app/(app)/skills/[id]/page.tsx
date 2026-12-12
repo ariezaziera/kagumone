@@ -29,6 +29,7 @@ export default async function SkillDetailPage({ params }: { params: Promise<{ id
         All skills
       </Link>
       <WorkHero
+        art="skills"
         illustration="skills"
         kicker="Skills"
         title={skill.name}

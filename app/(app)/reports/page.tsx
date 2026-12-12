@@ -34,6 +34,7 @@ export default async function ReportsPage() {
   return (
     <div className="space-y-5">
       <WorkHero
+        art="reports"
         illustration="dashboard"
         kicker="Reports"
         title="Record counts"
@@ -54,13 +55,13 @@ export default async function ReportsPage() {
       </div>
       <section id="export" className="space-y-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Export</p>
+          <p className="text-xs font-bold text-primary">Export</p>
           <h2 className="mt-1 text-lg font-bold">CSV files</h2>
           <p className="mt-1 max-w-xl text-sm text-secondary">Each file is the same set of records behind that count. The workload file is the active-task count per person.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {EXPORTS.map((item) => (
-            <a key={item.key} href={`/api/export/${item.key}`} className="flex items-start gap-3 rounded-[18px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)] hover:bg-canvas">
+            <a key={item.key} href={`/api/export/${item.key}`} className="flex items-start gap-3 rounded-[24px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)] hover:bg-canvas">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-blue-soft text-info">
                 <Download size={18} aria-hidden />
               </span>

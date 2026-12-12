@@ -10,7 +10,7 @@ export function PasswordForm() {
 
   return (
     <Card>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Security</p>
+      <p className="text-xs font-bold text-primary">Security</p>
       <h2 className="mt-1 text-lg font-bold">Change password</h2>
       <p className="mb-4 mt-1 text-sm leading-relaxed text-secondary">Use the password you sign in with. If you no longer know it, someone who can invite accounts can issue a temporary password. The next login asks you to replace it.</p>
       <form

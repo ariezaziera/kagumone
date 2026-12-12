@@ -28,7 +28,7 @@ import { COLLAB_ROLES, TASK_TRANSITIONS, formatOverdueLabel, isTaskOverdue, type
 function Fact({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <div className={wide ? "sm:col-span-2" : undefined}>
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</dt>
+      <dt className="text-xs font-bold text-primary">{label}</dt>
       <dd className="mt-1 text-sm leading-relaxed text-text">{children}</dd>
     </div>
   );
@@ -49,7 +49,7 @@ function PersonRow({
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-charcoal text-xs font-bold text-white">?</span>
       )}
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</p>
+        <p className="text-xs font-bold text-primary">{label}</p>
         <p className="truncate text-sm font-semibold text-text">{person?.fullName ?? "Unassigned"}</p>
         {person?.positionTitle ? <p className="truncate text-xs text-secondary">{person.positionTitle}</p> : null}
       </div>
@@ -100,6 +100,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
         All tasks
       </Link>
       <WorkHero
+        art="tasks"
         illustration="tasks"
         kicker="Task"
         title={task.title}
@@ -116,7 +117,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
       />
 
       {overdue ? (
-        <div className="flex items-start gap-3 rounded-[18px] border border-error/30 bg-error-soft px-4 py-3">
+        <div className="flex items-start gap-3 rounded-[24px] border border-error/30 bg-error-soft px-4 py-3">
           <AlertTriangle className="mt-0.5 shrink-0 text-error" size={18} aria-hidden />
           <div>
             <p className="text-sm font-bold text-error">Past the official deadline</p>
@@ -134,7 +135,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
             <div className="pl-2">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">The notice</p>
+                  <p className="text-xs font-bold text-primary">The notice</p>
                   <h2 className="text-lg font-bold">What this task is</h2>
                 </div>
                 <DeadlineStamp value={task.officialDeadline} overdue={overdue} />
@@ -224,7 +225,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
             )}
           </Card>
 
-          <div className="rounded-[18px] border border-info/30 bg-info-soft p-4">
+          <div className="rounded-[24px] border border-info/30 bg-info-soft p-4">
             <div className="flex items-center gap-2 text-info">
               <Clock3 size={16} aria-hidden />
               <p className="text-sm font-bold">Planned working time</p>
@@ -251,7 +252,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
           </Card>
 
           <Card accent="yellow">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Next step</p>
+            <p className="text-xs font-bold text-primary">Next step</p>
             <h2 className="mt-1 text-base font-bold">Move this task</h2>
             <div className="mt-3 flex flex-col gap-2">
               {task.status === "pending_acknowledgement" ? (
@@ -434,7 +435,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
             {timeline.map((entry) => (
               <li key={entry.id} className="relative">
                 <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-primary" />
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{formatDateTime(entry.createdAt)}</p>
+                <p className="text-xs font-bold text-primary">{formatDateTime(entry.createdAt)}</p>
                 <p className="mt-0.5 text-sm leading-relaxed text-text">{entry.summary}</p>
               </li>
             ))}

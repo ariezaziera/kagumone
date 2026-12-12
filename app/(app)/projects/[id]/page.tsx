@@ -48,6 +48,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         All projects
       </Link>
       <WorkHero
+        art="projects"
         illustration="projects"
         kicker="Project"
         title={project.name}
@@ -61,24 +62,24 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </>
         }
       />
-      <div className={`rounded-[18px] border px-4 py-3 ${overdue.length > 2 ? "border-error/30 bg-error-soft" : overdue.length > 0 ? "border-yellow/40 bg-yellow-soft" : "border-green/30 bg-green-soft"}`}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Health</p>
+      <div className={`rounded-[24px] border px-4 py-3 ${overdue.length > 2 ? "border-error/30 bg-error-soft" : overdue.length > 0 ? "border-yellow/40 bg-yellow-soft" : "border-green/30 bg-green-soft"}`}>
+        <p className="text-xs font-bold text-primary">Health</p>
         <p className="text-base font-bold text-text">{health}</p>
         <p className="text-sm text-secondary">{healthNote}</p>
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.9fr)]">
         <div className="space-y-4">
           <Card>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Record</p>
+            <p className="text-xs font-bold text-primary">Record</p>
             <h2 className="mt-1 text-lg font-bold">What this project is</h2>
             <p className="mt-3 text-sm leading-relaxed text-secondary">{project.description || "No description yet."}</p>
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Owner</dt>
+                <dt className="text-xs font-bold text-primary">Owner</dt>
                 <dd className="mt-1 text-sm font-semibold">{owner?.fullName ?? "—"}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Timeline</dt>
+                <dt className="text-xs font-bold text-primary">Timeline</dt>
                 <dd className="mt-1 text-sm font-semibold">{formatDate(project.startAt)} — {formatDate(project.endAt)}</dd>
               </div>
             </dl>
@@ -110,7 +111,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             {relatedTasks.length === 0 ? (
               <p className="text-sm text-secondary">No tasks on this project.</p>
             ) : (
-              <RecordList className="space-y-3" sortLabel="Due">
+              <RecordList className="kagum-records" sortLabel="Due">
                 {relatedTasks.map((task) => taskCard({ task, assignee: task.assigneeId ? names.get(task.assigneeId)?.fullName : null, project: project.name }))}
               </RecordList>
             )}
@@ -142,7 +143,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                 <div className="flex items-center gap-3 rounded-[14px] bg-canvas px-3 py-2.5">
                   <PersonAvatar personId={owner.id} name={owner.fullName} hasPhoto={Boolean(owner.photoStorageKey)} version={owner.updatedAt.getTime()} size="sm" />
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Owner</p>
+                    <p className="text-xs font-bold text-primary">Owner</p>
                     <p className="text-sm font-semibold">{owner.fullName}</p>
                   </div>
                 </div>
@@ -210,7 +211,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             {history.map((entry) => (
               <li key={entry.id} className="relative">
                 <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-primary" />
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{formatDateTime(entry.createdAt)}</p>
+                <p className="text-xs font-bold text-primary">{formatDateTime(entry.createdAt)}</p>
                 <p className="mt-0.5 text-sm leading-relaxed">{readableLabel(entry.field)}: {entry.previousValue || "—"} → {entry.newValue || "—"}</p>
               </li>
             ))}

@@ -79,6 +79,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-5">
       <WorkHero
+        art="activity"
         illustration="dashboard"
         kicker="Activity"
         title="What happened"
@@ -108,7 +109,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
         audit.length === 0 ? (
           <EmptyState illustration="search" title="No audit lines yet" body="A system trace appears when a stored value changes." />
         ) : (
-          <RecordList className="space-y-3" sortLabel="When">
+          <RecordList className="kagum-records" sortLabel="When">
             {audit.map((row) => {
               const actor = row.actorId ? peopleById.get(row.actorId) : null;
               const href = historyHref(row.entityType, row.entityId);
@@ -119,7 +120,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                   data-record=""
                   data-sort={row.createdAt ? new Date(row.createdAt).toISOString() : ""}
                   data-label-text={`${row.action} ${row.entityType} ${actor?.fullName ?? ""} ${change}`}
-                  className="rounded-[18px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]"
+                  className="rounded-[24px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]"
                 >
                   <div className="flex items-start gap-3">
                     <PersonAvatar personId={row.actorId ?? row.id} name={actor?.fullName ?? "System"} hasPhoto={Boolean(actor?.photoStorageKey)} version={actor?.updatedAt.getTime()} size="sm" />
@@ -149,7 +150,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       ) : activity.length === 0 ? (
         <EmptyState illustration="quiet" title="No activity yet" body="Readable lines appear when work is assigned, updated, or completed." />
       ) : (
-        <RecordList className="space-y-3" sortLabel="When">
+        <RecordList className="kagum-records" sortLabel="When">
           {activity.map((row) => {
             const actor = row.actorId ? peopleById.get(row.actorId) : null;
             const href = historyHref(row.entityType, row.entityId);
@@ -159,7 +160,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                 data-record=""
                 data-sort={row.createdAt ? new Date(row.createdAt).toISOString() : ""}
                 data-label-text={`${row.summary} ${row.action} ${row.entityType} ${actor?.fullName ?? ""}`}
-                className="rounded-[18px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]"
+                className="rounded-[24px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]"
               >
                 <div className="flex items-start gap-3">
                   <PersonAvatar personId={row.actorId ?? row.id} name={actor?.fullName ?? "System"} hasPhoto={Boolean(actor?.photoStorageKey)} version={actor?.updatedAt.getTime()} size="sm" />

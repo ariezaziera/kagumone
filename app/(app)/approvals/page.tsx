@@ -47,6 +47,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-5">
       <WorkHero
+        art="approvals"
         illustration="tasks"
         kicker="Approvals"
         title="Decisions"
@@ -78,7 +79,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           body={view === "pending" ? "A new request will show the requester, the related record, and room for a decision." : "Decided requests keep the comment and the time of the decision."}
         />
       ) : (
-        <RecordList className="space-y-3" sortLabel="Requested">
+        <RecordList className="kagum-records" sortLabel="Requested">
           {filtered.map((approval) => {
             const requester = peopleById.get(approval.requesterId);
             const reviewer = approval.reviewerId ? peopleById.get(approval.reviewerId) : null;
@@ -91,7 +92,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
                 data-record=""
                 data-sort={approval.createdAt ? new Date(approval.createdAt).toISOString() : ""}
                 data-label-text={`${readableLabel(approval.type)} ${approval.status} ${requester?.fullName ?? ""} ${reviewer?.fullName ?? ""} ${task?.title ?? ""} ${extension?.reason ?? ""} ${approval.comment ?? ""}`}
-                className="relative overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
+                className="relative overflow-hidden rounded-[24px] border border-border bg-surface shadow-[var(--shadow-card)]"
               >
                 <span className={`absolute inset-y-0 left-0 w-1.5 ${STATUS_BAR[approval.status] ?? "bg-charcoal"}`} aria-hidden />
                 <div className="space-y-3 px-4 py-3.5 pl-5">

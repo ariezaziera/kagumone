@@ -41,6 +41,7 @@ export default async function MyTasksPage() {
   return (
     <div className="space-y-5">
       <WorkHero
+        art="my-tasks"
         illustration="tasks"
         kicker="My tasks"
         title="Your work"
@@ -74,7 +75,7 @@ export default async function MyTasksPage() {
               <CalendarClock size={16} aria-hidden />
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Due today</p>
+              <p className="text-xs font-bold text-primary">Due today</p>
               <h2 className="text-base font-bold">Official deadlines landing today</h2>
             </div>
           </div>
@@ -122,7 +123,7 @@ export default async function MyTasksPage() {
           const lane = mine.filter((task) => task.status === status);
           const face = statusFace(status);
           return (
-            <section key={status} id={`lane-${status}`} className="scroll-mt-4 overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]">
+            <section key={status} id={`lane-${status}`} className="scroll-mt-4 overflow-hidden rounded-[24px] border border-border bg-surface shadow-[var(--shadow-card)]">
               <div className={`flex items-start justify-between gap-3 px-4 py-3 ${face.wash}`}>
                 <div>
                   <h2 className="text-base font-bold text-text">{readableLabel(status)}</h2>

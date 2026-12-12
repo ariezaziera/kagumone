@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Drawer } from "@/components/drawer";
 import { FileText, FolderKanban, Paperclip } from "lucide-react";
 import { listContents, listEquipment, listFiles, listHandovers, listKnowledge, listPeople, listProjects, listTasks } from "@/lib/queries";
 import { Card, EmptyState } from "@/components/ui";
@@ -43,6 +44,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-5">
       <WorkHero
+        art="files"
         illustration="projects"
         kicker="Files"
         title="Evidence"
@@ -68,7 +70,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
         <Metric label="On tasks" value={rows.filter((file) => file.relatedType === "task").length} note="Files attached to a task record." icon={FileText} wash="bg-yellow-soft" ink="text-warning" href="/files?type=task" />
         <Metric label="On content" value={rows.filter((file) => file.relatedType === "content").length} note="Assets and references for a content item." icon={FileText} wash="bg-purple-soft" ink="text-purple" href="/files?type=content" />
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="kagum-with-drawer">
         <section className="min-w-0 space-y-4">
           <ViewPills
             items={[
@@ -85,7 +87,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
           {filtered.length === 0 ? (
             <EmptyState illustration="empty-folder" title="No files yet" body="Choose the record first, then attach the file. It can be opened from this list." />
           ) : (
-            <RecordList className="space-y-3" sortLabel="Uploaded">
+            <RecordList className="kagum-records" sortLabel="Uploaded">
               {filtered.map((file) =>
                 linkedFileCard({
                   id: file.id,
@@ -100,12 +102,14 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
             </RecordList>
           )}
         </section>
-        <Card id="attach-file" className="xl:sticky xl:top-20">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Attach</p>
-          <h2 className="mt-1 text-lg font-bold">Add evidence</h2>
-          <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Pick the record by name. The file stays on that record and opens from the list.</p>
-          <FileUpload targets={targets} />
-        </Card>
+        <Drawer id="attach-file" label="Attach a file">
+          <Card>
+            <p className="text-xs font-bold text-primary">Attach</p>
+            <h2 className="mt-1 text-lg font-bold">Add evidence</h2>
+            <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Pick the record by name. The file stays on that record and opens from the list.</p>
+            <FileUpload targets={targets} />
+          </Card>
+        </Drawer>
       </div>
     </div>
   );

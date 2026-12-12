@@ -61,6 +61,7 @@ export default async function ProfilePage() {
   return (
     <div className="space-y-5">
       <WorkHero
+        art="profile"
         illustration="team"
         kicker="My profile"
         title={person.fullName}
@@ -97,23 +98,23 @@ export default async function ProfilePage() {
         </div>
         <dl className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
           <div className="bg-surface px-5 py-4">
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Email</dt>
+            <dt className="text-xs font-bold text-primary">Email</dt>
             <dd className="mt-1 break-all text-sm font-semibold">{visibleSignInEmail(person.email) ?? "Not set yet"}</dd>
           </div>
           <div className="bg-surface px-5 py-4">
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Username</dt>
+            <dt className="text-xs font-bold text-primary">Username</dt>
             <dd className="mt-1 text-sm font-semibold">{person.username ?? "Not set yet"}</dd>
           </div>
           <div className="bg-surface px-5 py-4">
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Department</dt>
+            <dt className="text-xs font-bold text-primary">Department</dt>
             <dd className="mt-1 text-sm font-semibold">{department?.name ?? "No department"}</dd>
           </div>
           <div className="bg-surface px-5 py-4">
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Employment</dt>
+            <dt className="text-xs font-bold text-primary">Employment</dt>
             <dd className="mt-1 text-sm font-semibold">{readableLabel(person.employmentType)}</dd>
           </div>
           <div className="bg-surface px-5 py-4 sm:col-span-2 lg:col-span-3">
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Reports to</dt>
+            <dt className="text-xs font-bold text-primary">Reports to</dt>
             <dd className="mt-2 flex flex-wrap gap-2">
               {superiors.length === 0 ? <span className="text-sm font-semibold">No reporting superior recorded</span> : superiors.map((superior) => (
                 <Link key={superior.id} href={`/team/${superior.id}`} className="inline-flex items-center gap-2 rounded-full bg-canvas py-1 pl-1 pr-3 text-sm font-semibold hover:text-primary">
@@ -133,7 +134,7 @@ export default async function ProfilePage() {
             {mine.length === 0 ? (
               <EmptyState illustration="caught-up" title="No open tasks" body="Assigned work that is still open will appear here." />
             ) : (
-              <RecordList className="space-y-3" sortLabel="Due">
+              <RecordList className="kagum-records" sortLabel="Due">
                 {mine.map((task) => taskCard({ task, project: task.projectId ? projectName.get(task.projectId) : null }))}
               </RecordList>
             )}
@@ -159,7 +160,7 @@ export default async function ProfilePage() {
           </section>
         </div>
         <Card id="edit-profile" accent="pink" className="xl:sticky xl:top-20">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Yours to edit</p>
+          <p className="text-xs font-bold text-primary">Yours to edit</p>
           <h2 className="mt-1 text-lg font-bold">Edit profile</h2>
           <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Photo, name, preferred name, and position title. An email or username left blank can be added here. Someone who manages administration can edit the whole profile.</p>
           <ProfileForm

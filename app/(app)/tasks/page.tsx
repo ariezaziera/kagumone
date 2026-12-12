@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Drawer } from "@/components/drawer";
 import { redirect } from "next/navigation";
 import { AlertTriangle, CalendarDays, CheckCheck, Kanban, ListChecks } from "lucide-react";
 import { createTask } from "@/lib/actions/core";
@@ -47,6 +48,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-5">
       <WorkHero
+        art="tasks"
         illustration="tasks"
         kicker="Tasks"
         title="Work board"
@@ -80,7 +82,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
 
       <StatusRail counts={counts} hrefFor={() => "/kanban"} />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="kagum-with-drawer">
         <section className="min-w-0 space-y-4">
           <ViewPills
             items={tabs.map(([key, label, count]) => ({
@@ -103,7 +105,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
               }
             />
           ) : (
-            <RecordList className="space-y-3" sortLabel="Deadline">
+            <RecordList className="kagum-records" sortLabel="Deadline">
               {filtered.map((task) =>
                 taskCard({
                   task,
@@ -116,70 +118,72 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         </section>
 
         {canCreate ? (
-          <Card id="create-task" className="scroll-mt-4 xl:sticky xl:top-20">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">New record</p>
-            <h2 className="mt-1 text-lg font-bold">Create task</h2>
-            <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">
-              {canAssign
-                ? "Title, assignee, and official deadline are stored on the task. Planned time does not move the deadline."
-                : "You can create a task for yourself only. Assigning work to others is limited to executive and management."}
-            </p>
-            <ActionForm action={createTask} submitLabel="Create task">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">What</p>
-              <Field label="Title">
-                <Input name="title" required />
-              </Field>
-              <Field label="Description / What needs to be done">
-                <Textarea name="description" />
-              </Field>
-              <Field label="Task purpose">
-                <Textarea name="purpose" />
-              </Field>
-              <Field label="Task type / category">
-                <Select name="category">
-                  <option value="">None</option>
-                  {TASK_CATEGORIES.map((category) => (
-                    <option key={category}>{category}</option>
-                  ))}
-                </Select>
-              </Field>
-              <p className="pt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Who</p>
-              <Field label="Project">
-                <Select name="projectId">
-                  <option value="">None</option>
-                  {projects.map((project) => (
-                    <option key={project.id} value={project.id}>
-                      {project.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              {canAssign ? (
-                <Field label="Assignee">
-                  <Select name="assigneeId">
-                    <option value="">Draft (unassigned)</option>
-                    {peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => (
-                      <option key={person.id} value={person.id}>
-                        {person.fullName}
+          <Drawer id="create-task" label="Create task">
+            <Card>
+              <p className="text-xs font-bold text-primary">New record</p>
+              <h2 className="mt-1 text-lg font-bold">Create task</h2>
+              <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">
+                {canAssign
+                  ? "Title, assignee, and official deadline are stored on the task. Planned time does not move the deadline."
+                  : "You can create a task for yourself only. Assigning work to others is limited to executive and management."}
+              </p>
+              <ActionForm action={createTask} submitLabel="Create task">
+                <p className="text-xs font-bold text-primary">What</p>
+                <Field label="Title">
+                  <Input name="title" required />
+                </Field>
+                <Field label="Description / What needs to be done">
+                  <Textarea name="description" />
+                </Field>
+                <Field label="Task purpose">
+                  <Textarea name="purpose" />
+                </Field>
+                <Field label="Task type / category">
+                  <Select name="category">
+                    <option value="">None</option>
+                    {TASK_CATEGORIES.map((category) => (
+                      <option key={category}>{category}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <p className="pt-1 text-xs font-bold text-primary">Who</p>
+                <Field label="Project">
+                  <Select name="projectId">
+                    <option value="">None</option>
+                    {projects.map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
                       </option>
                     ))}
                   </Select>
                 </Field>
-              ) : (
-                <input type="hidden" name="assigneeId" value={ctx.person.id} />
-              )}
-              <p className="pt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">When</p>
-              <Field label="Official deadline">
-                <Input name="officialDeadline" type="datetime-local" />
-              </Field>
-              <Field label="Planned start">
-                <Input name="plannedStartAt" type="datetime-local" />
-              </Field>
-              <Field label="Planned end">
-                <Input name="plannedEndAt" type="datetime-local" />
-              </Field>
-            </ActionForm>
-          </Card>
+                {canAssign ? (
+                  <Field label="Assignee">
+                    <Select name="assigneeId">
+                      <option value="">Draft (unassigned)</option>
+                      {peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => (
+                        <option key={person.id} value={person.id}>
+                          {person.fullName}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                ) : (
+                  <input type="hidden" name="assigneeId" value={ctx.person.id} />
+                )}
+                <p className="pt-1 text-xs font-bold text-primary">When</p>
+                <Field label="Official deadline">
+                  <Input name="officialDeadline" type="datetime-local" />
+                </Field>
+                <Field label="Planned start">
+                  <Input name="plannedStartAt" type="datetime-local" />
+                </Field>
+                <Field label="Planned end">
+                  <Input name="plannedEndAt" type="datetime-local" />
+                </Field>
+              </ActionForm>
+            </Card>
+          </Drawer>
         ) : null}
       </div>
     </div>

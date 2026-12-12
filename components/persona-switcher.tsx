@@ -17,9 +17,9 @@ export function PersonaSwitcher() {
   const [error, setError] = useState<string | null>(null);
   if (process.env.NODE_ENV === "production") return null;
   return (
-    <div className="rounded-[12px] border border-warning/40 bg-warning-soft p-3 text-sm">
-      <p className="font-medium text-warning">Development persona switcher</p>
-      <p className="mt-1 text-secondary">Uses the real login pathway. Password for demo accounts is Demo1234!</p>
+    <div className="rounded-[20px] border border-dashed border-border bg-canvas p-3.5 text-sm">
+      <p className="text-xs font-semibold text-text">Development persona switcher</p>
+      <p className="mt-1 text-xs text-muted">Uses the real login pathway. Password for demo accounts is Demo1234!</p>
       <div className="mt-2 flex gap-2">
         <Select value={email} onChange={(e) => setEmail(e.target.value)}>
           {PERSONAS.map((p) => (

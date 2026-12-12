@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Drawer } from "@/components/drawer";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { AlertTriangle, Camera, Clock, Wrench } from "lucide-react";
@@ -64,6 +65,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-5">
       <WorkHero
+        art="equipment"
         illustration="equipment"
         kicker="Equipment"
         title="Studio assets"
@@ -83,7 +85,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
         <Metric label="Late" value={late} note="The expected return has passed." icon={AlertTriangle} wash="bg-primary-light" ink="text-primary" href="/equipment?status=late" valueClass={late > 0 ? "text-error" : "text-text"} />
         <Metric label="Maintenance" value={count("maintenance")} note="An open maintenance record takes priority." icon={Wrench} wash="bg-yellow-soft" ink="text-warning" href="/equipment?status=maintenance" />
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="kagum-with-drawer">
         <section className="min-w-0 space-y-4">
           <ViewPills
             items={[
@@ -100,14 +102,14 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
           {filtered.length === 0 ? (
             <EmptyState illustration="equipment" title="No equipment in this view" body="Register an asset before it can be borrowed." />
           ) : (
-            <RecordList className="space-y-3" sortLabel="Updated">
+            <RecordList className="kagum-records" sortLabel="Updated">
               {filtered.map(({ item, loan, status: derived }) => (
                 <article
                   key={item.id}
                   data-record=""
                   data-sort={item.updatedAt ? new Date(item.updatedAt).toISOString() : item.name}
                   data-label-text={`${item.name} ${item.assetCode} ${item.category} ${item.location ?? ""} ${derived} ${item.condition}`}
-                  className="relative overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
+                  className="relative overflow-hidden rounded-[24px] border border-border bg-surface shadow-[var(--shadow-card)]"
                 >
                   <span className={`absolute inset-y-0 left-0 w-1.5 ${BAR[derived] ?? "bg-charcoal"}`} aria-hidden />
                   <Link href={`/equipment/${item.id}`} className="flex items-start gap-3 px-4 py-3.5 pl-5">
@@ -130,20 +132,22 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
             </RecordList>
           )}
         </section>
-        <div className="space-y-4 xl:sticky xl:top-20">
+        <div className="kagum-actions">
           {canRegister ? (
-            <Card id="register">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Register</p>
-              <h2 className="mt-1 text-lg font-bold">Add an asset</h2>
-              <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Name and asset code identify the item. Condition starts as good.</p>
-              <ActionForm action={registerEquipment} submitLabel="Add equipment">
-                <Field label="Name"><Input name="name" required /></Field>
-                <Field label="Asset code"><Input name="assetCode" required /></Field>
-                <Field label="Category"><Input name="category" placeholder="Camera, lighting, audio" /></Field>
-                <Field label="Serial"><Input name="serialNumber" /></Field>
-                <Field label="Location"><Input name="location" /></Field>
-              </ActionForm>
-            </Card>
+            <Drawer id="register" label="Register asset">
+              <Card>
+                <p className="text-xs font-bold text-primary">Register</p>
+                <h2 className="mt-1 text-lg font-bold">Add an asset</h2>
+                <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Name and asset code identify the item. Condition starts as good.</p>
+                <ActionForm action={registerEquipment} submitLabel="Add equipment">
+                  <Field label="Name"><Input name="name" required /></Field>
+                  <Field label="Asset code"><Input name="assetCode" required /></Field>
+                  <Field label="Category"><Input name="category" placeholder="Camera, lighting, audio" /></Field>
+                  <Field label="Serial"><Input name="serialNumber" /></Field>
+                  <Field label="Location"><Input name="location" /></Field>
+                </ActionForm>
+              </Card>
+            </Drawer>
           ) : (
             <Card>
               <h2 className="text-base font-bold">Registering assets</h2>
@@ -151,39 +155,41 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
             </Card>
           )}
           {canBorrow && items.length > 0 ? (
-            <Card id="borrow" className="scroll-mt-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Loan</p>
-              <h2 className="mt-1 text-lg font-bold">Borrow</h2>
-              <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">A loan needs a purpose, an expected return, and at least 2 before photos on the record.</p>
-              <ActionForm action={borrowEquipment} submitLabel="Borrow equipment">
-                <Field label="Equipment">
-                  <Select name="equipmentId" required>
-                    {items.map((item) => (
-                      <option key={item.id} value={item.id}>{item.name}</option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label="Purpose"><Input name="purpose" required /></Field>
-                <Field label="Expected return"><Input name="expectedReturnAt" type="datetime-local" required /></Field>
-                <Field label="Project">
-                  <Select name="projectId">
-                    <option value="">None</option>
-                    {projects.map((project) => (
-                      <option key={project.id} value={project.id}>{project.name}</option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label="Task">
-                  <Select name="taskId">
-                    <option value="">None</option>
-                    {tasks.map((task) => (
-                      <option key={task.id} value={task.id}>{task.title}</option>
-                    ))}
-                  </Select>
-                </Field>
-                <input type="hidden" name="beforePhotoCount" value="2" />
-              </ActionForm>
-            </Card>
+            <Drawer id="borrow" label="Borrow">
+              <Card>
+                <p className="text-xs font-bold text-primary">Loan</p>
+                <h2 className="mt-1 text-lg font-bold">Borrow</h2>
+                <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">A loan needs a purpose, an expected return, and at least 2 before photos on the record.</p>
+                <ActionForm action={borrowEquipment} submitLabel="Borrow equipment">
+                  <Field label="Equipment">
+                    <Select name="equipmentId" required>
+                      {items.map((item) => (
+                        <option key={item.id} value={item.id}>{item.name}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Purpose"><Input name="purpose" required /></Field>
+                  <Field label="Expected return"><Input name="expectedReturnAt" type="datetime-local" required /></Field>
+                  <Field label="Project">
+                    <Select name="projectId">
+                      <option value="">None</option>
+                      {projects.map((project) => (
+                        <option key={project.id} value={project.id}>{project.name}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Task">
+                    <Select name="taskId">
+                      <option value="">None</option>
+                      {tasks.map((task) => (
+                        <option key={task.id} value={task.id}>{task.title}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <input type="hidden" name="beforePhotoCount" value="2" />
+                </ActionForm>
+              </Card>
+            </Drawer>
           ) : null}
         </div>
       </div>

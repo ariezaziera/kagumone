@@ -77,7 +77,7 @@ export function linkedFileCard(file: {
       data-record=""
       data-sort={file.createdAt ? new Date(file.createdAt).toISOString() : ""}
       data-label-text={search}
-      className="flex items-start gap-3 rounded-[18px] border border-border bg-surface px-4 py-3 shadow-[var(--shadow-card)]"
+      className="flex items-start gap-3 rounded-[24px] border border-border bg-surface px-4 py-3 shadow-[var(--shadow-card)]"
     >
       <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-blue-soft text-info">
         <FileText size={18} aria-hidden />

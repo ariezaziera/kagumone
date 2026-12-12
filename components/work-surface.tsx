@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { Illustration, type IllustrationName } from "@/components/illustrations";
@@ -49,7 +50,18 @@ export function isSameDisplayDay(value: Date | string | null | undefined, now = 
   return fmt.format(date) === fmt.format(now);
 }
 
+// Pages pass a wash class; it picks the section's side accent.
+function toneFor(wash: string) {
+  if (wash.includes("yellow") || wash.includes("orange")) return "tone-amber";
+  if (wash.includes("green")) return "tone-teal";
+  if (wash.includes("purple")) return "tone-violet";
+  if (wash.includes("blue")) return "tone-blue";
+  if (wash.includes("pink")) return "tone-pink";
+  return "tone-red";
+}
+
 export function WorkHero({
+  art,
   illustration,
   kicker,
   title,
@@ -57,6 +69,8 @@ export function WorkHero({
   artWash = "bg-yellow-soft",
   actions,
 }: {
+  /** File name in public/art; falls back to the drawn illustration. */
+  art?: string;
   illustration: IllustrationName;
   kicker: string;
   title: string;
@@ -65,19 +79,23 @@ export function WorkHero({
   actions?: React.ReactNode;
 }) {
   return (
-    <section className="kagum-hero rounded-[22px] border border-border px-5 py-5 shadow-[var(--shadow-card)] sm:px-6 sm:py-6">
-      <div className="relative z-10 grid items-center gap-5 lg:grid-cols-[1fr_auto]">
-        <div className="order-2 hidden justify-center rounded-[18px] px-2 py-1 sm:flex lg:order-2" >
-          <span className={cn("flex rounded-[18px] px-3 py-2", artWash)}>
-            <Illustration name={illustration} className="h-28 w-44 sm:h-32 sm:w-48" />
-          </span>
-        </div>
-        <div className="order-1 min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{kicker}</p>
-          <h1 className="mt-1 text-2xl font-bold leading-snug text-text sm:text-[32px]">{title}</h1>
+    <section className={cn("kagum-page-hero rounded-[32px] px-5 py-6 sm:px-8 sm:py-7", toneFor(artWash))}>
+      <div className="relative z-10 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="min-w-0">
+          <p className="inline-block rounded-full bg-(--tone) px-3 py-1 text-xs font-bold text-white">{kicker}</p>
+          <h1 className="mt-3 text-[26px] font-extrabold leading-[1.15] tracking-tight text-text sm:text-4xl">{title}</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-secondary">{description}</p>
-          {actions ? <div className="mt-4 flex flex-wrap gap-2">{actions}</div> : null}
+          {actions ? <div className="mt-5 flex flex-wrap gap-2">{actions}</div> : null}
         </div>
+        {art ? (
+          <span className="relative -mx-2 -mt-3 block h-48 shrink-0 overflow-hidden rounded-[24px] bg-[#f8f3f1] sm:m-0 sm:h-44 sm:w-44 sm:rotate-3 sm:rounded-[32px] sm:border-4 sm:border-white sm:shadow-[var(--shadow-lift)] lg:mr-6 lg:h-52 lg:w-52">
+            <Image src={`/art/${art}.png`} alt="" fill priority sizes="(min-width: 640px) 220px, 360px" className="object-contain sm:object-cover" />
+          </span>
+        ) : (
+          <span className="hidden shrink-0 rotate-3 rounded-[28px] bg-surface px-4 py-3 shadow-[var(--shadow-lift)] md:flex">
+            <Illustration name={illustration} className="h-28 w-44" />
+          </span>
+        )}
       </div>
     </section>
   );
@@ -89,7 +107,6 @@ export function Metric({
   note,
   icon: Icon,
   wash,
-  ink,
   href,
   valueClass,
 }: {
@@ -104,22 +121,27 @@ export function Metric({
 }) {
   const body = (
     <>
-      <span className={cn("flex h-10 w-10 items-center justify-center rounded-[12px]", wash, ink)}>
-        <Icon size={18} aria-hidden />
+      <span className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 -rotate-3 items-center justify-center rounded-[14px] bg-(--tone) text-white sm:h-11 sm:w-11">
+          <Icon size={19} aria-hidden />
+        </span>
+        <span className="min-w-0">
+          <span className={cn("block text-2xl font-extrabold leading-none sm:text-3xl", valueClass ?? "text-text")}>{value}</span>
+          <span className="mt-1 block text-xs font-bold leading-tight text-text sm:text-sm">{label}</span>
+        </span>
       </span>
-      <p className={cn("mt-3 text-3xl font-bold leading-none", valueClass ?? "text-text")}>{value}</p>
-      <p className="mt-2 text-sm font-semibold text-text">{label}</p>
-      <p className="mt-1 text-xs leading-relaxed text-secondary">{note}</p>
+      <span className="mt-2 hidden text-xs leading-relaxed text-muted sm:block">{note}</span>
     </>
   );
+  const className = cn("kagum-metric flex h-full flex-col rounded-[22px] p-3 shadow-[var(--shadow-card)] sm:p-4", toneFor(wash));
   if (href) {
     return (
-      <Link href={href} className="block h-full rounded-[18px]">
-        <div className="flex h-full flex-col rounded-[18px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">{body}</div>
+      <Link href={href} className={cn(className, "kagum-lift")}>
+        {body}
       </Link>
     );
   }
-  return <div className="flex h-full flex-col rounded-[18px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">{body}</div>;
+  return <div className={className}>{body}</div>;
 }
 
 export function ViewPills({
@@ -128,22 +150,22 @@ export function ViewPills({
   items: { key: string; href: string; label: string; active: boolean; count: number }[];
 }) {
   return (
-    <div className="flex w-full gap-1 overflow-x-auto rounded-[16px] bg-canvas p-1">
+    <div className="flex w-full gap-1 overflow-x-auto rounded-full bg-surface p-1.5 shadow-[var(--shadow-card)]">
       {items.map((item) => (
         <Link
           key={item.key}
           href={item.href}
           aria-current={item.active ? "page" : undefined}
           className={cn(
-            "inline-flex shrink-0 items-center gap-1.5 rounded-[12px] px-3 py-1.5 text-sm font-semibold transition-colors",
-            item.active ? "bg-primary text-white shadow-[0_1px_0_rgb(17_17_17/12%)]" : "text-secondary hover:bg-surface hover:text-text",
+            "inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+            item.active ? "bg-primary text-white shadow-[0_8px_18px_-8px_rgb(215_25_32/70%)]" : "text-secondary hover:bg-canvas hover:text-text",
           )}
         >
           {item.label}
           <span
             className={cn(
               "rounded-full px-1.5 text-[11px] leading-5",
-              item.active ? "bg-white/20 text-white" : "bg-surface text-charcoal",
+              item.active ? "bg-white/20 text-white" : "bg-canvas text-charcoal",
             )}
           >
             {item.count}
@@ -163,10 +185,10 @@ export function StatusRail({
 }) {
   const total = TASK_STATUSES.reduce((sum, status) => sum + (counts[status] ?? 0), 0);
   return (
-    <div className="rounded-[18px] border border-border bg-surface p-3 shadow-[var(--shadow-card)] sm:p-4">
+    <div className="rounded-[28px] bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Official status</p>
+          <p className="text-xs font-bold text-primary">Official status</p>
           <p className="text-sm font-semibold text-text">How the work is moving</p>
         </div>
         <p className="text-xs text-secondary">{total} on this board</p>
@@ -188,7 +210,7 @@ export function StatusRail({
               </span>
             </>
           );
-          const className = "min-w-[8.5rem] flex-1 rounded-[14px] bg-canvas px-3 py-2.5";
+          const className = "min-w-[8.5rem] flex-1 rounded-[20px] bg-canvas px-3.5 py-3";
           return hrefFor ? (
             <Link key={status} href={hrefFor(status)} className={cn(className, "hover:bg-charcoal-soft")}>
               {inner}
@@ -215,7 +237,7 @@ export function StatusStepper({ status }: { status: string }) {
           <li
             key={step}
             className={cn(
-              "min-w-[7.5rem] flex-1 rounded-[14px] border px-3 py-2",
+              "min-w-[7.5rem] flex-1 rounded-[20px] border px-3.5 py-2.5",
               state === "current" ? cn("border-transparent", face.wash) : "border-border bg-surface",
               state === "upcoming" && "opacity-70",
             )}
@@ -240,7 +262,7 @@ export function DeadlineStamp({
   size?: "sm" | "md";
 }) {
   const parts = displayDay(value);
-  const box = size === "sm" ? "h-11 w-11 rounded-[12px]" : "h-14 w-14 rounded-[14px]";
+  const box = size === "sm" ? "h-11 w-11 rounded-[14px]" : "h-14 w-14 rounded-[24px]";
   if (!parts) {
     return (
       <span className={cn("flex shrink-0 flex-col items-center justify-center border border-dashed border-border bg-canvas text-[10px] font-semibold uppercase tracking-wide text-muted", box)}>
@@ -298,7 +320,7 @@ export function taskCard({
       data-record=""
       data-sort={task.officialDeadline ? new Date(task.officialDeadline).toISOString() : ""}
       data-label-text={search}
-      className="group relative overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)]"
+      className="kagum-lift group relative overflow-hidden rounded-[24px] bg-surface shadow-[var(--shadow-card)]"
     >
       <span className={cn("absolute inset-y-0 left-0 w-1.5", priorityBar(task.priority))} aria-hidden />
       <Link href={`/tasks/${task.id}`} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 px-4 py-3.5 pl-5">

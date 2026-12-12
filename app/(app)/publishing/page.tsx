@@ -16,6 +16,7 @@ export default async function PublishingPage() {
   return (
     <div className="space-y-5">
       <WorkHero
+        art="publishing"
         illustration="content"
         kicker="Publishing"
         title="Ready to go live"
@@ -71,7 +72,7 @@ export default async function PublishingPage() {
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {published.map((item) => (
-              <article key={item.id} className="rounded-[18px] border border-border bg-surface px-4 py-3 shadow-[var(--shadow-card)]">
+              <article key={item.id} className="rounded-[24px] border border-border bg-surface px-4 py-3 shadow-[var(--shadow-card)]">
                 <Badge tone="success">Published</Badge>
                 <h3 className="mt-2 font-bold">
                   <Link className="hover:text-primary" href={`/content/${item.id}`}>{item.title}</Link>

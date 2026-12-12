@@ -19,6 +19,7 @@ export default async function ContentQcPage({ params }: { params: Promise<{ id: 
         Back to content
       </Link>
       <WorkHero
+        art="content"
         illustration="content"
         kicker="QC"
         title={content.title}
@@ -28,7 +29,7 @@ export default async function ContentQcPage({ params }: { params: Promise<{ id: 
       />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.8fr)]">
         <Card>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Preview</p>
+          <p className="text-xs font-bold text-primary">Preview</p>
           <h2 className="mt-1 text-lg font-bold">What is being checked</h2>
           <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-secondary">{content.brief || "No brief yet."}</p>
           {content.caption ? <p className="mt-3 whitespace-pre-wrap rounded-[14px] bg-canvas px-3 py-2.5 text-sm">{content.caption}</p> : <p className="mt-3 text-sm text-secondary">No caption yet.</p>}

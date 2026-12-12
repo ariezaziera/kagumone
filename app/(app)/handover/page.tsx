@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Drawer } from "@/components/drawer";
 import { Archive, ArrowRightLeft, FileText, Folder, Link2, ListChecks, NotebookPen, Users } from "lucide-react";
 import { db } from "@/lib/db";
 import { handoverItems } from "@/lib/db/schema";
@@ -57,6 +58,7 @@ export default async function HandoverPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-5">
       <WorkHero
+        art="handover"
         illustration="team"
         kicker="Handover"
         title="Pass the work on"
@@ -76,7 +78,7 @@ export default async function HandoverPage({ searchParams }: { searchParams: Pro
         <Metric label="Files" value={fileRows.length} note="Files stored on a handover." icon={Archive} wash="bg-blue-soft" ink="text-info" href="/files" />
         <Metric label="People" value={involved.size} note="Outgoing and incoming people on these records." icon={Users} wash="bg-purple-soft" ink="text-purple" href="/team" />
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="kagum-with-drawer">
         <section className="min-w-0 space-y-4">
           <ViewPills
             items={[
@@ -93,7 +95,7 @@ export default async function HandoverPage({ searchParams }: { searchParams: Pro
           {filtered.length === 0 ? (
             <EmptyState illustration="empty-folder" title="No handovers in this view" body="Start a handover when responsibility changes. Open tasks stay on the task record." />
           ) : (
-            <RecordList className="space-y-3" sortLabel="Started">
+            <RecordList className="kagum-records" sortLabel="Started">
               {filtered.map((handover) => {
                 const outgoing = peopleById.get(handover.outgoingPersonId);
                 const incoming = handover.incomingPersonId ? peopleById.get(handover.incomingPersonId) : null;
@@ -105,7 +107,7 @@ export default async function HandoverPage({ searchParams }: { searchParams: Pro
                     data-record=""
                     data-sort={handover.createdAt ? new Date(handover.createdAt).toISOString() : ""}
                     data-label-text={`${name(handover.outgoingPersonId)} ${name(handover.incomingPersonId)} ${handover.status} ${handover.notes ?? ""} ${own.map((item) => item.summary).join(" ")}`}
-                    className="rounded-[18px] border border-border bg-surface px-4 py-4 shadow-[var(--shadow-card)]"
+                    className="rounded-[24px] border border-border bg-surface px-4 py-4 shadow-[var(--shadow-card)]"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-2">
@@ -185,15 +187,17 @@ export default async function HandoverPage({ searchParams }: { searchParams: Pro
             </RecordList>
           )}
         </section>
-        <Card id="start-handover" className="xl:sticky xl:top-20">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Template</p>
-          <h2 className="mt-1 text-lg font-bold">Start a handover</h2>
-          <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Pending work, the project update, how to continue, then the links, folders, and files. Open tasks stay on their own records.</p>
-          <HandoverForm
-            people={peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => ({ id: person.id, fullName: person.fullName }))}
-            projects={projects.map((project) => ({ id: project.id, name: project.name }))}
-          />
-        </Card>
+        <Drawer id="start-handover" label="Start a handover">
+          <Card>
+            <p className="text-xs font-bold text-primary">Template</p>
+            <h2 className="mt-1 text-lg font-bold">Start a handover</h2>
+            <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Pending work, the project update, how to continue, then the links, folders, and files. Open tasks stay on their own records.</p>
+            <HandoverForm
+              people={peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => ({ id: person.id, fullName: person.fullName }))}
+              projects={projects.map((project) => ({ id: project.id, name: project.name }))}
+            />
+          </Card>
+        </Drawer>
       </div>
     </div>
   );

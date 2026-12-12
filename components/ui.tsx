@@ -60,20 +60,20 @@ export function Card({
   accent?: "red" | "yellow" | "blue" | "green" | "orange" | "purple" | "pink" | "charcoal";
 }) {
   const stripe = {
-    red: "border-t-primary",
-    yellow: "border-t-yellow",
-    blue: "border-t-blue",
-    green: "border-t-green",
-    orange: "border-t-orange",
-    purple: "border-t-purple",
-    pink: "border-t-pink",
-    charcoal: "border-t-charcoal",
+    red: "from-primary-light",
+    yellow: "from-yellow-soft",
+    blue: "from-blue-soft",
+    green: "from-green-soft",
+    orange: "from-orange-soft",
+    purple: "from-purple-soft",
+    pink: "from-pink-soft",
+    charcoal: "from-charcoal-soft",
   } as const;
   return (
     <div
       className={cn(
-        "kagum-card rounded-[18px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]",
-        accent ? cn("border-t-[3px]", stripe[accent]) : null,
+        "kagum-card rounded-[24px] border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]",
+        accent ? cn("bg-linear-to-b to-surface to-[110px]", stripe[accent]) : null,
         className,
       )}
       {...props}
@@ -105,16 +105,16 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex items-start gap-3">
-        <span className={cn("mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px]", theme.wash, theme.ink)}>
+        <span className={cn("mt-0.5 flex h-12 w-12 shrink-0 -rotate-3 items-center justify-center rounded-[24px]", theme.wash, theme.ink)}>
           <Icon size={20} aria-hidden />
         </span>
         <div>
           {theme.label === "KAGUM ONE" ? (
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em]">
+            <p className="text-xs font-semibold">
               <BrandWordmark />
             </p>
           ) : (
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{theme.label}</p>
+            <p className="text-xs font-semibold text-muted">{theme.label}</p>
           )}
           <h1 className="text-2xl font-bold leading-snug text-text sm:text-[28px]">{title}</h1>
           {description ? <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-secondary">{description}</p> : null}
@@ -128,11 +128,11 @@ export function PageHeader({
 export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 
 const buttonBase =
-  "inline-flex cursor-pointer select-none items-center justify-center gap-1.5 rounded-[12px] border px-3.5 py-2 text-sm font-semibold leading-snug transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 disabled:pointer-events-none disabled:opacity-50 disabled:active:translate-y-0";
+  "inline-flex cursor-pointer select-none items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold leading-snug transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 disabled:pointer-events-none disabled:opacity-50 disabled:active:translate-y-0";
 
 const buttonStyles: Record<ButtonVariant, string> = {
   primary:
-    "border-primary bg-primary text-white shadow-[0_1px_0_rgb(17_17_17/12%)] hover:border-primary-dark hover:bg-primary-dark active:border-[#8e0d13] active:bg-[#8e0d13] active:shadow-none",
+    "border-primary bg-primary text-white shadow-[0_8px_18px_-8px_rgb(215_25_32/60%)] hover:border-primary-dark hover:bg-primary-dark active:border-[#8e0d13] active:bg-[#8e0d13] active:shadow-none",
   secondary:
     "border-border bg-surface text-text shadow-[0_1px_0_rgb(17_17_17/4%)] hover:border-[#f0b4b6] hover:bg-primary-light active:border-[#e7a0a3] active:bg-[#f8d4d6] active:shadow-none",
   danger:
@@ -147,7 +147,7 @@ export function buttonClass(variant: ButtonVariant = "primary", className?: stri
 
 export function iconButtonClass(className?: string) {
   return cn(
-    "inline-flex cursor-pointer items-center justify-center rounded-[12px] text-charcoal transition-colors hover:bg-canvas active:scale-95 active:bg-charcoal-soft motion-reduce:transition-none motion-reduce:active:scale-100",
+    "inline-flex cursor-pointer items-center justify-center rounded-full text-charcoal transition-colors hover:bg-canvas active:scale-95 active:bg-charcoal-soft motion-reduce:transition-none motion-reduce:active:scale-100",
     className,
   );
 }
@@ -160,7 +160,7 @@ export function Button({
   return <button className={buttonClass(variant, className)} {...props} />;
 }
 
-const controlClass = "w-full min-w-0 max-w-full rounded-[12px] border border-border bg-surface px-3 py-2 text-sm text-text outline-none transition-colors focus:border-primary";
+const controlClass = "w-full min-w-0 max-w-full rounded-[14px] border border-border bg-surface px-3.5 py-2.5 text-sm text-text outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-4 focus:ring-primary/10";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(controlClass, className)} {...props} />;

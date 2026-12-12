@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Card } from "@/components/ui";
-import { Illustration, type IllustrationName } from "@/components/illustrations";
+import { Megaphone } from "lucide-react";
 
 export type NoticeSlide = {
   id: string;
@@ -22,52 +21,52 @@ export function NoticeCarousel({ notices }: { notices: NoticeSlide[] }) {
   }, [notices.length]);
   if (notices.length === 0) {
     return (
-      <Card accent="red">
-        <div className="flex items-center gap-4">
-          <Illustration name="quiet" className="h-20 w-32 shrink-0" />
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Team notices</p>
-            <p className="mt-1 font-semibold text-text">Nothing posted right now</p>
-            <p className="mt-1 text-sm text-secondary">Event notices and participation posts will rotate here.</p>
-          </div>
+      <section className="kagum-notice flex items-center gap-4 rounded-[28px] p-5 text-white">
+        <span className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-primary">
+          <Megaphone size={20} aria-hidden />
+        </span>
+        <div className="relative z-10">
+          <p className="font-bold">Nothing posted right now</p>
+          <p className="text-sm text-white/80">Event notices and participation posts will rotate here.</p>
         </div>
-      </Card>
+      </section>
     );
   }
   const current = notices[index] ?? notices[0];
   const kindLabel =
     current.kind === "event_notice" ? "Event notice" : current.kind === "participation" ? "Needs participation" : "Announcement";
-  const art: IllustrationName = current.kind === "event_notice" ? "calendar" : current.kind === "participation" ? "team" : "knowledge";
   return (
-    <Card accent="red" className="border-primary/20">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <Illustration name={art} className="h-24 w-36 shrink-0" />
+    <section className="kagum-notice rounded-[28px] p-5 text-white sm:px-6">
+      <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center">
+        <span className="flex h-14 w-14 shrink-0 -rotate-6 items-center justify-center rounded-[20px] bg-white text-primary">
+          <Megaphone size={24} aria-hidden />
+        </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{kindLabel}</p>
-            <Link className="shrink-0 text-sm font-semibold text-primary" href="/notices">
-              All notices
-            </Link>
-          </div>
-          <h2 className="mt-1 text-xl font-bold text-text">{current.title}</h2>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-secondary">{current.body}</p>
-          {current.requiresParticipation ? <p className="mt-2 text-sm font-semibold text-warning">All team participation requested.</p> : null}
+          <p className="text-xs font-semibold text-white/80">{kindLabel}</p>
+          <h2 className="text-xl font-extrabold tracking-tight">{current.title}</h2>
+          <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-white/90">{current.body}</p>
+          {current.requiresParticipation ? (
+            <p className="mt-2 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">All team participation requested.</p>
+          ) : null}
         </div>
+        <Link className="shrink-0 self-start rounded-full bg-white px-4 py-2 text-sm font-semibold text-primary sm:self-center" href="/notices">
+          All notices
+        </Link>
       </div>
       {notices.length > 1 ? (
-        <div className="mt-3 flex gap-1">
+        <div className="relative z-10 mt-4 flex gap-1.5">
           {notices.map((n, i) => (
             <button
               key={n.id}
               type="button"
               aria-label={`Show notice ${i + 1}`}
               aria-pressed={i === index}
-              className={`h-2 flex-1 cursor-pointer rounded-full transition-colors active:scale-95 motion-reduce:active:scale-100 ${i === index ? "bg-primary" : "bg-border hover:bg-charcoal"}`}
+              className={`h-1.5 flex-1 cursor-pointer rounded-full transition-colors ${i === index ? "bg-white" : "bg-white/30 hover:bg-white/60"}`}
               onClick={() => setIndex(i)}
             />
           ))}
         </div>
       ) : null}
-    </Card>
+    </section>
   );
 }

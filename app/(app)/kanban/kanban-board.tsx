@@ -100,7 +100,7 @@ function Column({
   return (
     <section
       className={cn(
-        "flex min-h-[420px] w-[min(100%,320px)] shrink-0 snap-start flex-col overflow-hidden rounded-[18px] border border-border bg-canvas/70",
+        "flex min-h-[420px] w-[min(100%,320px)] shrink-0 snap-start flex-col overflow-hidden rounded-[24px] border border-border bg-canvas/70",
         isOver && "ring-2 ring-info",
       )}
     >

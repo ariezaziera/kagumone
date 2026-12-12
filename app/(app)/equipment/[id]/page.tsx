@@ -70,6 +70,7 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
         All equipment
       </Link>
       <WorkHero
+        art="equipment"
         illustration="equipment"
         kicker="Equipment"
         title={item.name}
@@ -83,31 +84,31 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
           </>
         }
       />
-      <div className={`rounded-[18px] border px-4 py-3 ${banner}`}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Current state</p>
+      <div className={`rounded-[24px] border px-4 py-3 ${banner}`}>
+        <p className="text-xs font-bold text-primary">Current state</p>
         <p className="text-base font-bold text-text">{readableLabel(status)}</p>
         <p className="text-sm text-secondary">{bannerNote}</p>
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.9fr)]">
         <div className="space-y-4">
           <Card>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Asset</p>
+            <p className="text-xs font-bold text-primary">Asset</p>
             <h2 className="mt-1 text-lg font-bold">What this is</h2>
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Category</dt>
+                <dt className="text-xs font-bold text-primary">Category</dt>
                 <dd className="mt-1 text-sm font-semibold">{item.category ? readableLabel(item.category) : "—"}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Location</dt>
+                <dt className="text-xs font-bold text-primary">Location</dt>
                 <dd className="mt-1 text-sm font-semibold">{item.location || "—"}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Condition</dt>
+                <dt className="text-xs font-bold text-primary">Condition</dt>
                 <dd className="mt-1 text-sm font-semibold">{readableLabel(item.condition)}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Serial</dt>
+                <dt className="text-xs font-bold text-primary">Serial</dt>
                 <dd className="mt-1 text-sm font-semibold">{item.serialNumber || "—"}</dd>
               </div>
             </dl>
@@ -117,7 +118,7 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
               <div className="flex items-start gap-3">
                 <DeadlineStamp value={open.expectedReturnAt} overdue={status === "late"} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Open loan</p>
+                  <p className="text-xs font-bold text-primary">Open loan</p>
                   <h2 className="mt-1 text-lg font-bold">{open.purpose}</h2>
                   <p className="mt-1 text-sm text-secondary">Expected return {formatDateTime(open.expectedReturnAt)}</p>
                 </div>
@@ -126,26 +127,26 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
                 <div className="mt-4 flex items-center gap-3 rounded-[14px] bg-canvas px-3 py-2.5">
                   <PersonAvatar personId={borrower.id} name={borrower.fullName} hasPhoto={Boolean(borrower.photoStorageKey)} version={borrower.updatedAt.getTime()} size="sm" />
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Borrower</p>
+                    <p className="text-xs font-bold text-primary">Borrower</p>
                     <p className="text-sm font-semibold">{borrower.fullName}</p>
                   </div>
                 </div>
               ) : null}
               <dl className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Project</dt>
+                  <dt className="text-xs font-bold text-primary">Project</dt>
                   <dd className="mt-1 text-sm font-semibold">{project ? <Link className="text-info" href={`/projects/${project.id}`}>{project.name}</Link> : "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Task</dt>
+                  <dt className="text-xs font-bold text-primary">Task</dt>
                   <dd className="mt-1 text-sm font-semibold">{task ? <Link className="text-info" href={`/tasks/${task.id}`}>{task.title}</Link> : "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Before photos</dt>
+                  <dt className="text-xs font-bold text-primary">Before photos</dt>
                   <dd className="mt-1 text-sm font-semibold">{before}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">After photos</dt>
+                  <dt className="text-xs font-bold text-primary">After photos</dt>
                   <dd className="mt-1 text-sm font-semibold">{after}</dd>
                 </div>
               </dl>
@@ -162,7 +163,7 @@ export default async function EquipmentDetailPage({ params }: { params: Promise<
                   return (
                     <li key={loan.id} className="relative">
                       <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-green" />
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{formatDateTime(loan.createdAt)}</p>
+                      <p className="text-xs font-bold text-primary">{formatDateTime(loan.createdAt)}</p>
                       <p className="mt-0.5 text-sm font-semibold">{person?.fullName ?? "Borrower"} · {readableLabel(loan.status)}</p>
                       <p className="text-sm text-secondary">{loan.purpose}</p>
                       {loan.forceReturned ? (

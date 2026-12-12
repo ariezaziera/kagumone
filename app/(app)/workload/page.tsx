@@ -14,6 +14,7 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
   if (!hasPermission(ctx, "reports:view")) {
     return (
       <WorkHero
+        art="workload"
         illustration="team"
         kicker="Workload"
         title="Assigned work"
@@ -44,6 +45,7 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-5">
       <WorkHero
+        art="workload"
         illustration="team"
         kicker="Workload"
         title="Assigned work"
@@ -73,14 +75,14 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
       {filtered.length === 0 ? (
         <EmptyState illustration="team" title="No one in this view" body="Active means an assigned task that is not completed. Overdue uses the official deadline." />
       ) : (
-        <RecordList className="space-y-3" sortLabel="Active">
+        <RecordList className="kagum-records" sortLabel="Active">
           {filtered.map((row) => (
             <article
               key={row.person.id}
               data-record=""
               data-sort={String(row.active).padStart(4, "0")}
               data-label-text={row.person.fullName}
-              className="rounded-[18px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]"
+              className="rounded-[24px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]"
             >
               <div className="flex items-center gap-3">
                 <PersonAvatar personId={row.person.id} name={row.person.fullName} hasPhoto={Boolean(row.person.photoStorageKey)} version={row.person.updatedAt.getTime()} size="sm" />
@@ -91,11 +93,11 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-2">
                 <div className="rounded-[12px] bg-canvas px-3 py-2">
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Active</dt>
+                  <dt className="text-xs font-bold text-primary">Active</dt>
                   <dd className="mt-1 text-lg font-bold">{row.active}</dd>
                 </div>
                 <div className="rounded-[12px] bg-canvas px-3 py-2">
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Overdue</dt>
+                  <dt className="text-xs font-bold text-primary">Overdue</dt>
                   <dd className={`mt-1 text-lg font-bold ${row.overdue > 0 ? "text-error" : "text-text"}`}>{row.overdue}</dd>
                 </div>
               </dl>
