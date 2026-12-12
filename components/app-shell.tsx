@@ -91,7 +91,7 @@ function CountBadge({ count, overlay = false }: { count: number; overlay?: boole
     <span
       className={cn(
         "flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold leading-none text-white ring-2 ring-surface",
-        overlay ? "absolute -right-1.5 -top-1.5" : "ml-auto shrink-0",
+        overlay ? "absolute right-1 top-0" : "ml-auto shrink-0",
       )}
     >
       {countLabel(count)}
@@ -319,7 +319,7 @@ export function AppShell({
           <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5 pb-28 lg:px-8 lg:py-6 lg:pb-6">{children}</main>
         </div>
       </div>
-      <nav className="fixed inset-x-3 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-20 grid rounded-[26px] border border-border/70 bg-surface/90 py-1 shadow-[var(--shadow-lift)] backdrop-blur lg:hidden" style={{ gridTemplateColumns: `repeat(${MOBILE_NAV.length}, minmax(0, 1fr))` }}>
+      <nav className="fixed inset-x-3 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-20 flex justify-between rounded-[26px] border border-border/70 bg-surface/90 px-2.5 py-1 shadow-[var(--shadow-lift)] backdrop-blur lg:hidden">
         {MOBILE_NAV.map((item) => {
           const Icon = MOBILE_ICONS[item.href] ?? Menu;
           const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
@@ -330,7 +330,7 @@ export function AppShell({
               href={item.href}
               aria-label={count > 0 ? `${item.label}, ${countLabel(count)} waiting` : item.label}
               className={cn(
-                "group flex flex-col items-center gap-0.5 px-1 py-1.5 text-center text-[10px] font-medium leading-snug transition-colors",
+                "group flex flex-auto flex-col items-center gap-0.5 whitespace-nowrap py-1.5 text-center text-[10px] font-medium leading-snug transition-colors",
                 active ? "text-primary" : "text-secondary hover:text-text",
               )}
             >
