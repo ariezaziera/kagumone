@@ -730,6 +730,20 @@ export const kpiHistory = sqliteTable("kpi_history", {
   createdAt: ts("created_at"),
 });
 
+/** Written by management about a person. Never shown to the person it is about. */
+export const performanceNotes = sqliteTable("performance_notes", {
+  id: id(),
+  personId: text("person_id")
+    .notNull()
+    .references(() => people.id),
+  authorId: text("author_id")
+    .notNull()
+    .references(() => people.id),
+  periodId: text("period_id").references(() => kpiPeriods.id),
+  body: text("body").notNull(),
+  createdAt: ts("created_at"),
+});
+
 export const approvals = sqliteTable("approvals", {
   id: id(),
   type: text("type").notNull(),
@@ -1008,6 +1022,7 @@ export const schema = {
   kpiTargets,
   kpiActuals,
   kpiHistory,
+  performanceNotes,
   approvals,
   handovers,
   handoverItems,

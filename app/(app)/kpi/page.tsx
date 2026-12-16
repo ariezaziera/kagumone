@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { kpiActuals, kpiHistory } from "@/lib/db/schema";
 import { upsertKpiTarget } from "@/lib/actions/core";
 import { createKpiPeriod, recordKpiActual, saveKpiConfig } from "@/lib/actions/kpi";
-import { kpiPercent, kpiStatus, type KpiStatus } from "@/lib/kpi-rules";
+import { KPI_STATUS_LABEL, KPI_STATUS_TONE, kpiPercent, kpiStatus } from "@/lib/kpi-rules";
 import { loadKpiConfig } from "@/lib/services/kpi";
 import { loadDepartments } from "@/lib/services/departments";
 import { getAuthContext, hasPermission } from "@/lib/auth/context";
@@ -18,9 +18,6 @@ import { Badge, Card, EmptyState, Field, Input, Select, Textarea } from "@/compo
 import { RecordList } from "@/components/list-controls";
 import { Metric, ViewPills, WorkHero, linkButton } from "@/components/work-surface";
 import { formatDate, formatDateTime, readableLabel } from "@/lib/utils";
-
-const STATUS_LABEL: Record<KpiStatus, string> = { on_track: "On track", close: "Close", behind: "Behind", none: "No actual yet" };
-const STATUS_TONE: Record<KpiStatus, "success" | "warning" | "error" | "neutral"> = { on_track: "success", close: "warning", behind: "error", none: "neutral" };
 
 export default async function KpiPage({ searchParams }: { searchParams: Promise<{ period?: string; view?: string; dept?: string }> }) {
   const ctx = await getAuthContext();
@@ -141,7 +138,7 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
                       </div>
                       <div className="flex flex-col items-end gap-1">
                         <Badge tone="blue">{target.targetValue} {readableLabel(target.unit)}</Badge>
-                        <Badge tone={STATUS_TONE[status]}>{percent === null ? STATUS_LABEL.none : `${percent}% · ${STATUS_LABEL[status]}`}</Badge>
+                        <Badge tone={KPI_STATUS_TONE[status]}>{percent === null ? KPI_STATUS_LABEL.none : `${percent}% · ${KPI_STATUS_LABEL[status]}`}</Badge>
                       </div>
                     </div>
                     <dl className="mt-3 grid gap-2 sm:grid-cols-2">

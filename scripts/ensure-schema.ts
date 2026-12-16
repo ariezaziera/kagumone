@@ -63,6 +63,16 @@ async function main() {
   console.log("Patching schema at", url);
 
   await client.execute(`
+    CREATE TABLE IF NOT EXISTS performance_notes (
+      id text PRIMARY KEY NOT NULL,
+      person_id text NOT NULL,
+      author_id text NOT NULL,
+      period_id text,
+      body text NOT NULL,
+      created_at integer
+    )
+  `);
+  await client.execute(`
     CREATE TABLE IF NOT EXISTS skill_categories (
       id text PRIMARY KEY NOT NULL,
       name text NOT NULL

@@ -199,6 +199,12 @@ Shown on `/projects` and the project page as two separate counts, never one blen
 
 Phases are per project: the owner (PIC) or anyone with `task:assign` can add, rename, reorder, remove, and set a phase to planned, active, or completed. Each change writes project history and activity. `tasks.phase_id` is optional. New projects start from a phase template chosen on the create form. Templates (`project.phase_templates` in `settings`) are edited by people with `task:assign`; the default is the original five web phases. Rules are in `lib/project-rules.ts`, writes in `lib/actions/projects.ts`. Everyone who can open Projects sees the progress.
 
+### Performance
+
+`/team/[id]/performance`, chosen by KPI period or all time (default: the period that contains today). Facts only, no score and no ranking: tasks assigned, completed, on time, late (average days late), still overdue; content reviewed and first-review result; extension requests and outcomes; KPI percent with the same status lines as `/kpi`; and the person's own completion write-ups. Drafts are left out. Staff and interns see their own page; holders of `reports:view` see everyone's. Anyone else gets a private notice.
+
+Management notes (`performance_notes`) are free text by a `reports:view` holder. The person they are about cannot open them, and nobody writes a note about themselves. They are kept out of the activity feed. Opening someone else's page writes `performance.viewed` to the audit trace (once per viewer per ten minutes); notes and the CSV export (`/api/export/performance?period=`) are audited too. Rules are in `lib/performance-rules.ts`, reads in `lib/services/performance.ts`, writes in `lib/actions/performance.ts`. People with overdue tasks are listed at `/workload?view=overdue`.
+
 ### Notices vs SOP vs approval
 
 | Record | Who writes | Who reads |

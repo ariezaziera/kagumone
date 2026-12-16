@@ -42,3 +42,6 @@ export function parseThresholds(value: string | undefined): KpiThresholds {
   return DEFAULT_KPI_THRESHOLDS;
 }
 
+
+export const KPI_STATUS_LABEL: Record<KpiStatus, string> = { on_track: "On track", close: "Close", behind: "Behind", none: "No actual yet" };
+export const KPI_STATUS_TONE: Record<KpiStatus, "success" | "warning" | "error" | "neutral"> = { on_track: "success", close: "warning", behind: "error", none: "neutral" };

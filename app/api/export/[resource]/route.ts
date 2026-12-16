@@ -3,8 +3,11 @@ import { getAuthContext, hasPermission } from "@/lib/auth/context";
 import { toCsv } from "@/lib/utils";
 import { isDirectoryPerson, listContents, listEquipment, listKpi, listPeople, listProjects, listTasks, listTime } from "@/lib/queries";
 import { isTaskOverdue } from "@/lib/permissions";
+import { listPeriods, loadPerformanceData, resolvePeriod } from "@/lib/services/performance";
+import { summarizePerson } from "@/lib/performance-rules";
+import { recordAudit } from "@/lib/services/records";
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ resource: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ resource: string }> }) {
   const ctx = await getAuthContext();
   if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!hasPermission(ctx, "reports:view")) {
@@ -20,7 +23,31 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   else if (resource === "equipment") rows = await listEquipment();
   else if (resource === "kpi") rows = (await listKpi()).targets;
   else if (resource === "time") rows = await listTime();
-  else if (resource === "workload") {
+  else if (resource === "performance") {
+    const { periodId, range } = resolvePeriod(request.nextUrl.searchParams.get("period") ?? undefined, await listPeriods());
+    const [data, directory] = await Promise.all([loadPerformanceData(), listPeople()]);
+    rows = directory.filter(isDirectoryPerson).map((p) => {
+      const f = summarizePerson(p.id, data, range);
+      return {
+        person: p.fullName,
+        period: periodId,
+        tasks_assigned: f.tasks.assigned,
+        tasks_completed: f.tasks.completed,
+        completed_on_time: f.tasks.onTime,
+        completed_late: f.tasks.late,
+        average_days_late: f.tasks.averageLateDays ?? "",
+        still_overdue: f.tasks.stillOverdue,
+        content_involved: f.content.involved,
+        content_reviewed: f.content.reviewed,
+        passed_first_review: f.content.passedFirstReview,
+        needed_corrections: f.content.neededCorrections,
+        extensions_requested: f.extensions.requested,
+        extensions_approved: f.extensions.approved,
+        extensions_rejected: f.extensions.rejected,
+      };
+    });
+    await recordAudit({ actorId: ctx.person.id, action: "performance.exported", entityType: "report", entityId: "performance", newValue: { period: periodId, people: rows.length } });
+  } else if (resource === "workload") {
     const tasks = await listTasks();
     const people = (await listPeople()).filter(isDirectoryPerson);
     rows = people.map((p) => ({

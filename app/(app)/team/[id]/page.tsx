@@ -12,7 +12,7 @@ import { PersonAvatar } from "@/components/person-avatar";
 import { ProfileForm } from "@/components/profile-form";
 import { Badge, Card, Field, Input, Textarea, statusTone } from "@/components/ui";
 import { RecordList } from "@/components/list-controls";
-import { WorkHero } from "@/components/work-surface";
+import { WorkHero, linkButton } from "@/components/work-surface";
 import { formatDate, readableLabel } from "@/lib/utils";
 import { hideDemoWorkspace } from "@/lib/services/demo-scope";
 import { inferredLevelLabel } from "@/lib/services/skills";
@@ -63,6 +63,9 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
           <>
             <Badge tone={statusTone(person.organizationalStatus)}>{person.organizationalStatus}</Badge>
             {person.isDemo ? <Badge tone="yellow">Demo</Badge> : null}
+            {ctx.person.id === person.id || hasPermission(ctx, "reports:view") ? (
+              <Link className={linkButton()} href={`/team/${person.id}/performance`}>Performance</Link>
+            ) : null}
           </>
         }
       />
