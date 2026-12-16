@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canReportWeek, parseWeekKey, reportReady, shiftWeek, weekEndOf, weekKey, weekStartOf } from "@/lib/weekly-rules";
+import { isReminderDay, weekDue, canReportWeek, parseWeekKey, reportReady, shiftWeek, weekEndOf, weekKey, weekStartOf } from "@/lib/weekly-rules";
 
 describe("weekly rules", () => {
   it("starts the week on Monday, Malaysia time", () => {
@@ -30,5 +30,20 @@ describe("weekly rules", () => {
   it("needs what was done and what is next", () => {
     expect(reportReady({ accomplishments: "Did x", nextPlans: "" })).toEqual(["What is planned for next week"]);
     expect(reportReady({ accomplishments: "Did x", nextPlans: "Do y" })).toEqual([]);
+  });
+
+  it("sends reminders on Friday, Malaysia time", () => {
+    expect(isReminderDay(new Date("2026-12-18T01:00:00Z"))).toBe(true); // Friday 09:00 in Malaysia
+    expect(isReminderDay(new Date("2026-12-17T20:00:00Z"))).toBe(true); // Friday 04:00 in Malaysia
+    expect(isReminderDay(new Date("2026-12-18T16:30:00Z"))).toBe(false); // Saturday 00:30 in Malaysia
+    expect(isReminderDay(new Date("2026-12-16T02:00:00Z"))).toBe(false);
+  });
+  it("says which week is due", () => {
+    expect(weekKey(weekDue(new Date("2026-12-18T02:00:00Z"))!)).toBe("2026-12-14"); // Friday: this week
+    expect(weekKey(weekDue(new Date("2026-12-20T02:00:00Z"))!)).toBe("2026-12-14"); // Sunday: this week
+    expect(weekKey(weekDue(new Date("2026-12-21T02:00:00Z"))!)).toBe("2026-12-14"); // Monday: last week
+    expect(weekKey(weekDue(new Date("2026-12-22T02:00:00Z"))!)).toBe("2026-12-14"); // Tuesday: last week
+    expect(weekDue(new Date("2026-12-16T02:00:00Z"))).toBeNull(); // Wednesday
+    expect(weekDue(new Date("2026-12-17T02:00:00Z"))).toBeNull(); // Thursday
   });
 });

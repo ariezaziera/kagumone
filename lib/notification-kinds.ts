@@ -12,6 +12,7 @@ export const NOTIFICATION_KINDS = [
   { kind: "project", label: "Projects", detail: "When you are added to a project." },
   { kind: "handover", label: "Handover", detail: "When a handover names you or needs your approval." },
   { kind: "approval", label: "Approvals", detail: "General approval requests to decide, and decisions on yours." },
+  { kind: "weekly_reminder", label: "Weekly report reminder", detail: "A Friday reminder when your report for the week is not submitted." },
   { kind: "weekly_report", label: "Weekly reports", detail: "When your weekly report has been reviewed." },
   { kind: "issue", label: "Issues and complaints", detail: "New issues to handle, and updates on yours." },
   { kind: "event", label: "Meetings and events", detail: "When you are invited." },

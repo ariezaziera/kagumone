@@ -9,7 +9,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   if (ctx.person.mustChangePassword) redirect("/first-password");
   const [notices, attention] = await Promise.all([
     notificationPreview(ctx.person.id),
-    navAttention(ctx.person.id, hasPermission(ctx, "task:approve_extension") || hasPermission(ctx, "task:review") || hasPermission(ctx, "approval:decide")),
+    navAttention(ctx.person.id, hasPermission(ctx, "task:approve_extension") || hasPermission(ctx, "task:review") || hasPermission(ctx, "approval:decide"), hasPermission(ctx, "reports:view")),
   ]);
   return (
     <AppShell

@@ -86,7 +86,7 @@ Nav items with a capability check: KPI (`kpi:view`), Reports and Workload (`repo
 
 Phone bar: Dashboard, Tasks (`/my-tasks`), Calendar, Chats, Notifications. The menu button opens the full sidebar. `/more` still lists those groups and is not on the bar.
 
-A red count appears when something is waiting. My Tasks counts assigned work that is pending acknowledgement or past the official deadline. Calendar counts assigned work whose deadline is today in Asia/Kuala_Lumpur. Chats counts unread messages. Notifications counts unread notices. Approvals counts pending decisions for someone who can decide them (extensions, general requests, or completion reviews). Equipment counts this person’s overdue loans. A collapsed sidebar group shows the total of its items. The menu button shows that total for items that are not already on the phone bar.
+A red count appears when something is waiting. My Tasks counts assigned work that is pending acknowledgement or past the official deadline. Calendar counts assigned work whose deadline is today in Asia/Kuala_Lumpur. Chats counts unread messages. Notifications counts unread notices. Approvals counts pending decisions for someone who can decide them (extensions, general requests, or completion reviews). Equipment counts this person’s overdue loans. Weekly Reports counts your own report when one is due, plus reports waiting for review if you can view reports. A collapsed sidebar group shows the total of its items. The menu button shows that total for items that are not already on the phone bar.
 
 The header **New** menu shows only actions the person may perform: Create Task, New Project, Add Content, Post Notice, Borrow Equipment.
 
@@ -183,6 +183,8 @@ A new handover is `pending_approval` and opens an `approvals` row (`type` `hando
 `/weekly`, table `weekly_reports` (one per person per week, unique on person and week). A week runs Monday 00:00 to Sunday 23:59 in Malaysia (`lib/weekly-rules.ts`, fixed UTC+8 arithmetic, independent of the server zone). Everyone active writes their own: what was done, what is next (both required to submit), optional blockers and notes. A draft is private to its author. A submitted report can be edited until it is reviewed; a reviewed one is locked. Weeks that have not started cannot be reported. Beside the form, the page lists the person's tasks accepted as completed that week and tasks due the following week, for reference only.
 
 People with `reports:view` get a Team tab: submitted and reviewed reports for the week, the people with no submitted report, and a review form (optional comment). Nobody reviews their own report. Reviewing writes the audit trace and notifies the author (`kind` `weekly_report`). The activity feed records that a report was submitted, never its text. CSV: `/api/export/weekly`. Writes are in `lib/actions/weekly.ts`.
+
+Reminders: the daily cron (`/api/cron/reminders`, 01:00 UTC = 09:00 Malaysia) calls `sendWeeklyReminders`. It only acts on Friday in Malaysia, and asks each active person with no submitted report for the week (`kind` `weekly_reminder`, can be turned off in Settings). A person is reminded once per week. The nav count on Weekly Reports (`weekDue` in `lib/weekly-rules.ts`) is 1 for your own report from Friday to Sunday (this week) and on Monday and Tuesday (last week), and nothing on Wednesday and Thursday. People with `reports:view` also see the number of submitted reports not yet reviewed, not counting their own.
 
 ### Completion review
 

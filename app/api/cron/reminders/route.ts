@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { equipmentLoans, tasks } from "@/lib/db/schema";
 import { notify } from "@/lib/services/records";
 import { now } from "@/lib/utils";
+import { sendWeeklyReminders } from "@/lib/services/weekly-reminders";
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -53,5 +54,6 @@ export async function GET(request: NextRequest) {
     }
   }
   void lt;
-  return NextResponse.json({ taskNotes, equipNotes });
+  const weeklyNotes = await sendWeeklyReminders();
+  return NextResponse.json({ taskNotes, equipNotes, weeklyNotes });
 }
