@@ -899,6 +899,8 @@ export async function upsertKpiTarget(form: FormData) {
   const periodId = String(form.get("periodId"));
   const targetValue = Number(form.get("targetValue"));
   const category = String(form.get("category") || "content").trim().toLowerCase() || "content";
+  const unit = String(form.get("unit") || "").trim().toLowerCase().slice(0, 30);
+  if (!Number.isFinite(targetValue) || targetValue < 0) throw new Error("Use zero or more for the target.");
   const existing = await db.query.kpiTargets.findFirst({
     where: and(eq(kpiTargets.personId, personId), eq(kpiTargets.periodId, periodId), eq(kpiTargets.category, category)),
   });
@@ -912,7 +914,7 @@ export async function upsertKpiTarget(form: FormData) {
       reason: String(form.get("reason") || "Updated target"),
       createdAt: now(),
     });
-    await db.update(kpiTargets).set({ targetValue, updatedAt: now() }).where(eq(kpiTargets.id, existing.id));
+    await db.update(kpiTargets).set({ targetValue, ...(unit ? { unit } : {}), updatedAt: now() }).where(eq(kpiTargets.id, existing.id));
     await notify({
       personId,
       title: "KPI updated",
@@ -936,7 +938,7 @@ export async function upsertKpiTarget(form: FormData) {
       periodId,
       category,
       targetValue,
-      unit: "count",
+      unit: unit || "count",
       createdById: ctx.person.id,
       createdAt: now(),
       updatedAt: now(),

@@ -6,23 +6,43 @@ import { CalendarRange, Gauge, History, Users } from "lucide-react";
 import { db } from "@/lib/db";
 import { kpiActuals, kpiHistory } from "@/lib/db/schema";
 import { upsertKpiTarget } from "@/lib/actions/core";
+import { createKpiPeriod, recordKpiActual, saveKpiConfig } from "@/lib/actions/kpi";
+import { kpiPercent, kpiStatus, type KpiStatus } from "@/lib/kpi-rules";
+import { loadKpiConfig } from "@/lib/services/kpi";
+import { loadDepartments } from "@/lib/services/departments";
 import { getAuthContext, hasPermission } from "@/lib/auth/context";
 import { listKpi, listPeople } from "@/lib/queries";
 import { ActionForm } from "@/components/action-form";
 import { PersonAvatar } from "@/components/person-avatar";
-import { Badge, Card, EmptyState, Field, Input, Select } from "@/components/ui";
+import { Badge, Card, EmptyState, Field, Input, Select, Textarea } from "@/components/ui";
 import { RecordList } from "@/components/list-controls";
 import { Metric, ViewPills, WorkHero, linkButton } from "@/components/work-surface";
 import { formatDate, formatDateTime, readableLabel } from "@/lib/utils";
 
-export default async function KpiPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+const STATUS_LABEL: Record<KpiStatus, string> = { on_track: "On track", close: "Close", behind: "Behind", none: "No actual yet" };
+const STATUS_TONE: Record<KpiStatus, "success" | "warning" | "error" | "neutral"> = { on_track: "success", close: "warning", behind: "error", none: "neutral" };
+
+export default async function KpiPage({ searchParams }: { searchParams: Promise<{ period?: string; view?: string; dept?: string }> }) {
   const ctx = await getAuthContext();
   if (!ctx) redirect("/login");
-  const { period = "all" } = await searchParams;
+  const { period = "all", view: viewParam, dept = "" } = await searchParams;
   const canEdit = hasPermission(ctx, "kpi:edit");
-  const [{ periods, targets }, peopleRows] = await Promise.all([listKpi(), listPeople()]);
+  const [{ periods, targets }, peopleRows, deptData, config] = await Promise.all([listKpi(), listPeople(), loadDepartments(), loadKpiConfig()]);
   const people = new Map(peopleRows.map((person) => [person.id, person]));
-  const visible = canEdit ? targets : targets.filter((target) => target.personId === ctx.person.id);
+  const heads = deptData.departments
+    .filter((department) => department.status === "active" && department.headId && people.get(department.headId)?.organizationalStatus === "active")
+    .map((department) => ({ department, headId: department.headId as string }));
+  const headIds = new Set(heads.map((row) => row.headId));
+  const view = canEdit ? (viewParam === "all" || viewParam === "dept" ? viewParam : "heads") : "all";
+  const scoped = !canEdit
+    ? targets.filter((target) => target.personId === ctx.person.id)
+    : view === "heads"
+      ? targets.filter((target) => headIds.has(target.personId))
+      : view === "dept"
+        ? targets.filter((target) => deptData.byPerson.get(target.personId)?.id === dept)
+        : targets;
+  const visible = scoped;
+  const categoryOptions = [...new Set([...config.categories, ...targets.map((target) => target.category)])].sort();
   const ids = visible.map((target) => target.id);
   const [historyRows, actualRows] = ids.length
     ? await Promise.all([
@@ -64,12 +84,29 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
       </div>
       <div className="kagum-with-drawer">
         <section className="min-w-0 space-y-4">
+          {canEdit ? (
+            <ViewPills
+              items={[
+                { key: "heads", href: "/kpi?view=heads", label: "Department heads", active: view === "heads", count: targets.filter((target) => headIds.has(target.personId)).length },
+                { key: "all-people", href: "/kpi?view=all", label: "Everyone", active: view === "all", count: targets.length },
+                ...deptData.departments
+                  .filter((department) => department.status === "active")
+                  .map((department) => ({
+                    key: department.id,
+                    href: `/kpi?view=dept&dept=${department.id}`,
+                    label: department.name,
+                    active: view === "dept" && dept === department.id,
+                    count: targets.filter((target) => deptData.byPerson.get(target.personId)?.id === department.id).length,
+                  })),
+              ]}
+            />
+          ) : null}
           <ViewPills
             items={[
-              { key: "all", href: "/kpi", label: "All", active: period === "all", count: visible.length },
+              { key: "all", href: `/kpi${view !== "heads" && canEdit ? `?view=${view}${view === "dept" ? `&dept=${dept}` : ""}` : ""}`, label: "All", active: period === "all", count: visible.length },
               ...usedPeriods.map((item) => ({
                 key: item.id,
-                href: `/kpi?period=${item.id}`,
+                href: `/kpi?period=${item.id}${view !== "heads" ? `&view=${view}` : ""}${view === "dept" ? `&dept=${dept}` : ""}`,
                 label: item.name,
                 active: period === item.id,
                 count: visible.filter((target) => target.periodId === item.id).length,
@@ -77,7 +114,7 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
             ]}
           />
           {filtered.length === 0 ? (
-            <EmptyState illustration="kpi" title="No KPI target yet" body="An actual is recorded separately from the target. Nothing is filled in from task status." />
+            <EmptyState illustration="kpi" title="No KPI target in this view" body={view === "heads" ? "No department head has a target yet. Set heads in Administration, then set a target for each." : "An actual is recorded separately from the target. Nothing is filled in from task status."} />
           ) : (
             <RecordList className="kagum-records" sortLabel="Updated">
               {filtered.map((target) => {
@@ -86,6 +123,8 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
                 const actuals = actualRows.filter((row) => row.targetId === target.id).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
                 const history = historyRows.filter((row) => row.targetId === target.id).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
                 const latest = actuals[0];
+                const percent = kpiPercent(target.targetValue, latest?.actualValue);
+                const status = kpiStatus(percent, config.thresholds);
                 return (
                   <article
                     key={target.id}
@@ -100,7 +139,10 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
                         <p className="text-base font-bold text-text">{person?.fullName ?? "Person"}</p>
                         <p className="mt-0.5 text-xs text-secondary">{readableLabel(target.category)} · {span?.name ?? "Period"}</p>
                       </div>
-                      <Badge tone="blue">{target.targetValue} {readableLabel(target.unit)}</Badge>
+                      <div className="flex flex-col items-end gap-1">
+                        <Badge tone="blue">{target.targetValue} {readableLabel(target.unit)}</Badge>
+                        <Badge tone={STATUS_TONE[status]}>{percent === null ? STATUS_LABEL.none : `${percent}% · ${STATUS_LABEL[status]}`}</Badge>
+                      </div>
                     </div>
                     <dl className="mt-3 grid gap-2 sm:grid-cols-2">
                       <div className="rounded-[12px] bg-canvas px-3 py-2">
@@ -116,6 +158,18 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
                     </dl>
                     {span ? (
                       <p className="mt-2 text-xs text-secondary">{formatDate(span.startAt)} — {formatDate(span.endAt)}</p>
+                    ) : null}
+                    {canEdit ? (
+                      <details className="mt-3 rounded-[14px] bg-canvas px-3 py-2">
+                        <summary className="cursor-pointer text-sm font-semibold">Record an actual</summary>
+                        <div className="mt-3">
+                          <ActionForm action={recordKpiActual} submitLabel="Save actual">
+                            <input type="hidden" name="targetId" value={target.id} />
+                            <Field label="Actual"><Input name="actualValue" type="number" min={0} step={1} required /></Field>
+                            <Field label="Evidence or note"><Input name="evidence" /></Field>
+                          </ActionForm>
+                        </div>
+                      </details>
                     ) : null}
                     {history.length > 0 ? (
                       <ol className="mt-3 space-y-2 border-t border-border pt-3">
@@ -157,9 +211,33 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
                     ))}
                   </Select>
                 </Field>
-                <Field label="Category"><Input name="category" defaultValue="content" /></Field>
+                <Field label="Category">
+                  <Input name="category" list="kpi-categories" defaultValue={categoryOptions[0] ?? "content"} />
+                  <datalist id="kpi-categories">{categoryOptions.map((item) => <option key={item} value={item} />)}</datalist>
+                </Field>
+                <Field label="Unit (optional)"><Input name="unit" placeholder="count, posts, RM…" /></Field>
                 <Field label="Target"><Input name="targetValue" type="number" required /></Field>
                 <Field label="Reason"><Input name="reason" /></Field>
+              </ActionForm>
+            </Card>
+            <Card className="mt-3">
+              <p className="text-xs font-bold text-primary">Period</p>
+              <h2 className="mt-1 text-lg font-bold">New period</h2>
+              <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Any length: a month, a quarter, a campaign.</p>
+              <ActionForm action={createKpiPeriod} submitLabel="Create period">
+                <Field label="Name"><Input name="name" required placeholder="January 2027" /></Field>
+                <Field label="Starts"><Input name="startAt" type="date" required /></Field>
+                <Field label="Ends"><Input name="endAt" type="date" required /></Field>
+              </ActionForm>
+            </Card>
+            <Card className="mt-3">
+              <p className="text-xs font-bold text-primary">Settings</p>
+              <h2 className="mt-1 text-lg font-bold">Categories and status lines</h2>
+              <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">Status is actual ÷ target. At or above the first line is on track, at or above the second is close, below it is behind.</p>
+              <ActionForm action={saveKpiConfig} submitLabel="Save settings">
+                <Field label="Categories (one per line or comma separated)"><Textarea name="categories" defaultValue={config.categories.join("\n")} /></Field>
+                <Field label="On track from (%)"><Input name="onTrack" type="number" min={1} required defaultValue={config.thresholds.onTrack} /></Field>
+                <Field label="Close from (%)"><Input name="close" type="number" min={1} required defaultValue={config.thresholds.close} /></Field>
               </ActionForm>
             </Card>
           </Drawer>

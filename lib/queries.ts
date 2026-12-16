@@ -212,8 +212,10 @@ export async function listKpi() {
   const demoIds = await demoGate();
   if (!demoIds) return { periods, targets };
   const visibleTargets = targets.filter((target) => !demoIds.has(target.personId));
-  const periodIds = new Set(visibleTargets.map((target) => target.periodId));
-  return { periods: periods.filter((period) => periodIds.has(period.id)), targets: visibleTargets };
+  const visiblePeriodIds = new Set(visibleTargets.map((target) => target.periodId));
+  const withTargets = new Set(targets.map((target) => target.periodId));
+  // A period nobody has a target in yet is not demo data: keep it so a first target can be set.
+  return { periods: periods.filter((period) => visiblePeriodIds.has(period.id) || !withTargets.has(period.id)), targets: visibleTargets };
 }
 
 function isChatFile(row: { relatedType: string | null; category: string | null }) {

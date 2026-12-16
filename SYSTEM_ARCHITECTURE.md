@@ -225,6 +225,8 @@ The skill directory is not a separate invented catalog. Names come from existing
 
 Staff/intern cannot create or edit targets. Executive/management set targets (including executive own KPI). Changes write history and notify the person.
 
+Management (`kpi:edit`) also records actuals by hand, creates periods of any length, and sets the category list and the two status lines in `/kpi` (stored in `settings` as `kpi.categories` and `kpi.thresholds`; defaults 100% and 70%). Status is `actual ÷ target` for the latest actual, nothing more. `/kpi` opens on **Department heads** (from `departments.head_id`), with **Everyone** and one pill per department. Staff and interns see only their own targets. Pure rules are in `lib/kpi-rules.ts`; writes are in `lib/actions/kpi.ts`.
+
 ## Data
 
 `TURSO_DATABASE_URL` selects the database. When it is unset, the app uses `file:./data/kagum.db`. The current `.env` points at Turso, including local `next dev`.
