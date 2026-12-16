@@ -28,6 +28,14 @@ const needed: Record<string, { name: string; sql: string }[]> = {
     { name: "title", sql: "ALTER TABLE planned_work ADD COLUMN title text" },
     { name: "work_type", sql: "ALTER TABLE planned_work ADD COLUMN work_type text DEFAULT 'planned_task_work' NOT NULL" },
   ],
+  knowledge_articles: [
+    { name: "department_id", sql: "ALTER TABLE knowledge_articles ADD COLUMN department_id text" },
+    { name: "project_id", sql: "ALTER TABLE knowledge_articles ADD COLUMN project_id text" },
+  ],
+  approvals: [
+    { name: "title", sql: "ALTER TABLE approvals ADD COLUMN title text" },
+    { name: "details", sql: "ALTER TABLE approvals ADD COLUMN details text" },
+  ],
   departments: [{ name: "head_id", sql: "ALTER TABLE departments ADD COLUMN head_id text" }],
   calendar_events: [{ name: "notes", sql: "ALTER TABLE calendar_events ADD COLUMN notes text" }],
   person_skills: [{ name: "source", sql: "ALTER TABLE person_skills ADD COLUMN source text DEFAULT 'inferred' NOT NULL" }],

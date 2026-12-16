@@ -11,6 +11,7 @@ export const NOTIFICATION_KINDS = [
   { kind: "kpi_changed", label: "KPI changes", detail: "When a target on your record changes." },
   { kind: "project", label: "Projects", detail: "When you are added to a project." },
   { kind: "handover", label: "Handover", detail: "When a handover names you or needs your approval." },
+  { kind: "approval", label: "Approvals", detail: "General approval requests to decide, and decisions on yours." },
   { kind: "issue", label: "Issues and complaints", detail: "New issues to handle, and updates on yours." },
   { kind: "event", label: "Meetings and events", detail: "When you are invited." },
   { kind: "profile_updated", label: "Profile updates", detail: "When someone with administration access edits your profile." },

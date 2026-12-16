@@ -116,6 +116,7 @@ Added capability keys (beyond the original catalog):
 | `handover:approve` | Approve or reject a handover (seeded to executive, management, system admin) |
 | `issue:manage` | Read and update issues and complaints (same seed) |
 | `event:manage` | Schedule and remove calendar meetings and events (same seed) |
+| `approval:decide` | Decide a general approval request (same seed) |
 
 Seeded operating rules currently in use (reviewable in Administration; not frozen law):
 
@@ -175,6 +176,18 @@ A new handover is `pending_approval` and opens an `approvals` row (`type` `hando
 ### Department head
 
 `departments.head_id`, set in Administration. It is a label, not a permission.
+
+### General approvals
+
+Anyone signed in can open a request from `/approvals` ("Request approval"). It is an `approvals` row of `type` `general` with its own `title` and `details`. Holders of `approval:decide` are notified (`kind` `approval`) and decide it; nobody decides their own request. Extensions and handovers keep their own flows.
+
+### SOP scope
+
+`knowledge_articles.department_id` and `project_id` are optional. Empty means the whole company. `/knowledge` filters by category and by department or project.
+
+### Assigning to a department head
+
+The task form lists each active department head (from `departments.head_id`) in its own group above everyone else. It is a shortcut to the same `task:assign` path, not a separate permission.
 
 ### Notices vs SOP vs approval
 

@@ -734,6 +734,9 @@ export const approvals = sqliteTable("approvals", {
   type: text("type").notNull(),
   relatedType: text("related_type").notNull(),
   relatedId: text("related_id").notNull(),
+  /** Only a general request ("any other approval") carries its own title and details. */
+  title: text("title"),
+  details: text("details"),
   requesterId: text("requester_id")
     .notNull()
     .references(() => people.id),
@@ -774,6 +777,8 @@ export const knowledgeArticles = sqliteTable("knowledge_articles", {
   category: text("category").notNull(),
   body: text("body").notNull(),
   ownerId: text("owner_id").references(() => people.id),
+  departmentId: text("department_id").references(() => departments.id),
+  projectId: text("project_id").references(() => projects.id),
   status: text("status").notNull().default("published"),
   createdAt: ts("created_at"),
   updatedAt: ts("updated_at"),

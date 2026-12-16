@@ -1501,12 +1501,22 @@ export async function saveKnowledge(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "knowledge:manage");
   const id = String(form.get("id") || newId());
   const body = String(form.get("body"));
+  const departmentId = String(form.get("departmentId") || "") || null;
+  const projectId = String(form.get("projectId") || "") || null;
+  if (departmentId && !(await db.query.departments.findFirst({ where: eq(departments.id, departmentId) }))) {
+    throw new Error("Department not found.");
+  }
+  if (projectId && !(await db.query.projects.findFirst({ where: eq(projects.id, projectId) }))) {
+    throw new Error("Project not found.");
+  }
   const existing = await db.query.knowledgeArticles.findFirst({ where: eq(knowledgeArticles.id, id) });
   if (existing) {
     await db.update(knowledgeArticles).set({
       title: String(form.get("title")),
       category: String(form.get("category")),
       body,
+      departmentId,
+      projectId,
       updatedAt: now(),
     }).where(eq(knowledgeArticles.id, id));
     await db.insert(knowledgeVersions).values({
@@ -1523,11 +1533,20 @@ export async function saveKnowledge(form: FormData) {
       category: String(form.get("category")),
       body,
       ownerId: ctx.person.id,
+      departmentId,
+      projectId,
       status: "published",
       createdAt: now(),
       updatedAt: now(),
     });
   }
+  await recordActivity({
+    actorId: ctx.person.id,
+    action: existing ? "knowledge.updated" : "knowledge.published",
+    entityType: "knowledge",
+    entityId: id,
+    summary: `${ctx.person.fullName} ${existing ? "updated" : "published"} ${String(form.get("title"))}`,
+  });
   revalidatePath("/knowledge");
 }
 

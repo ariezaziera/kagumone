@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarDays, CheckCheck, Kanban, ListChecks } from "luc
 import { createTask } from "@/lib/actions/core";
 import { getAuthContext, hasPermission } from "@/lib/auth/context";
 import { listPeople, listProjects, listTasks } from "@/lib/queries";
+import { loadDepartments } from "@/lib/services/departments";
 import { ActionForm } from "@/components/action-form";
 import { Card, EmptyState, Field, Input, Select, Textarea } from "@/components/ui";
 import { RecordList } from "@/components/list-controls";
@@ -17,7 +18,11 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const { tab = "all" } = await searchParams;
   const canAssign = hasPermission(ctx, "task:assign");
   const canCreate = hasPermission(ctx, "task:create");
-  const [rows, projects, peopleRows] = await Promise.all([listTasks(), listProjects(), listPeople()]);
+  const [rows, projects, peopleRows, deptData] = await Promise.all([listTasks(), listProjects(), listPeople(), loadDepartments()]);
+  const heads = deptData.departments
+    .filter((department) => department.status === "active" && department.headId)
+    .map((department) => ({ department, person: peopleRows.find((person) => person.id === department.headId && person.organizationalStatus === "active") }))
+    .filter((row): row is { department: (typeof deptData.departments)[number]; person: (typeof peopleRows)[number] } => Boolean(row.person));
   const names = new Map(peopleRows.map((person) => [person.id, person.fullName]));
   const projectNames = new Map(projects.map((project) => [project.id, project.name]));
   const filtered = rows.filter((task) => {
@@ -161,11 +166,22 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                   <Field label="Assignee">
                     <Select name="assigneeId">
                       <option value="">Draft (unassigned)</option>
+                      {heads.length > 0 ? (
+                        <optgroup label="Department heads">
+                          {heads.map(({ department, person }) => (
+                            <option key={`head-${department.id}`} value={person.id}>
+                              {person.fullName} — head of {department.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ) : null}
+                      <optgroup label="Everyone">
                       {peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => (
                         <option key={person.id} value={person.id}>
                           {person.fullName}
                         </option>
                       ))}
+                      </optgroup>
                     </Select>
                   </Field>
                 ) : (
