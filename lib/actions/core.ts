@@ -47,6 +47,7 @@ import {
 } from "@/lib/db/schema";
 import { canEditProfile, getAuthContext, requirePermission, hasPermission } from "@/lib/auth/context";
 import { recordActivity, recordAudit, notify } from "@/lib/services/records";
+import { loadPhaseTemplates } from "@/lib/services/projects";
 import { assertMaxThreeSuperiors, cannotDeleteSelf, deriveEquipmentStatus } from "@/lib/services/org";
 import { inferSkillsFromRecentWork } from "@/lib/services/skills";
 import { canTransitionTask, overdueDays, type TaskStatus } from "@/lib/permissions";
@@ -118,13 +119,9 @@ export async function createProject(form: FormData) {
     roleLabel: "owner",
     createdAt: now(),
   });
-  const defaultPhases = [
-    "Planning & Discovery",
-    "Information Architecture",
-    "Design & Prototyping",
-    "Development",
-    "Testing & Go Live",
-  ];
+  const templates = await loadPhaseTemplates();
+  const chosen = templates.find((item) => item.name === String(form.get("template") ?? "")) ?? templates[0];
+  const defaultPhases = chosen.phases;
   await db.insert(projectPhases).values(
     defaultPhases.map((name, i) => ({
       id: newId(),

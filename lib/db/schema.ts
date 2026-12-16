@@ -254,6 +254,7 @@ export const tasks = sqliteTable(
     title: text("title").notNull(),
     description: text("description"),
     projectId: text("project_id").references(() => projects.id),
+    phaseId: text("phase_id").references(() => projectPhases.id),
     creatorId: text("creator_id")
       .notNull()
       .references(() => people.id),

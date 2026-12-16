@@ -3,23 +3,46 @@ import { Drawer } from "@/components/drawer";
 import { redirect } from "next/navigation";
 import { CheckCheck, FolderKanban, PauseCircle, PlayCircle } from "lucide-react";
 import { createProject } from "@/lib/actions/core";
-import { listPeople, listProjects } from "@/lib/queries";
+import { listPeople, listProjects, listTasks } from "@/lib/queries";
+import { db } from "@/lib/db";
+import { projectPhases } from "@/lib/db/schema";
+import { saveProjectTemplates } from "@/lib/actions/projects";
+import { phaseProgress, projectSchedule, taskProgress, templatesToText } from "@/lib/project-rules";
+import { loadPhaseTemplates } from "@/lib/services/projects";
+import { ProgressBar } from "@/components/project-progress";
+import { isTaskOverdue } from "@/lib/permissions";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Card, EmptyState, Field, Input, Select, Textarea, statusTone } from "@/components/ui";
 import { RecordList } from "@/components/list-controls";
 import { Metric, ViewPills, WorkHero, linkButton, priorityBar } from "@/components/work-surface";
-import { getAuthContext } from "@/lib/auth/context";
+import { getAuthContext, hasPermission } from "@/lib/auth/context";
 import { formatDate, readableLabel } from "@/lib/utils";
 
-const TABS = ["all", "planning", "active", "completed", "archived"] as const;
+const TABS = ["all", "planning", "active", "completed", "archived", "late"] as const;
 
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const ctx = await getAuthContext();
   if (!ctx) redirect("/login");
   const { tab = "all" } = await searchParams;
-  const [rows, peopleRows] = await Promise.all([listProjects(), listPeople()]);
+  const [rows, peopleRows, allTasks, allPhases, templates] = await Promise.all([listProjects(), listPeople(), listTasks(), db.select().from(projectPhases), loadPhaseTemplates()]);
+  const canTemplate = hasPermission(ctx, "task:assign");
+  const stats = new Map(
+    rows.map((project) => {
+      const projectTasks = allTasks.filter((task) => task.projectId === project.id);
+      return [
+        project.id,
+        {
+          tasks: taskProgress(projectTasks),
+          phases: phaseProgress(allPhases.filter((phase) => phase.projectId === project.id)),
+          overdueTasks: projectTasks.filter((task) => isTaskOverdue(task)).length,
+          schedule: projectSchedule(project),
+        },
+      ] as const;
+    }),
+  );
+  const isLate = (id: string) => Boolean(stats.get(id)?.schedule.late);
   const names = new Map(peopleRows.map((person) => [person.id, person.fullName]));
-  const filtered = tab === "all" ? rows : rows.filter((project) => project.status === tab);
+  const filtered = tab === "all" ? rows : tab === "late" ? rows.filter((project) => isLate(project.id)) : rows.filter((project) => project.status === tab);
   const active = rows.filter((project) => project.status === "active").length;
   const planning = rows.filter((project) => project.status === "planning").length;
   const summary = rows.length === 0 ? "No projects yet. A project keeps the owner, timeline, tasks, and content together." : `${active} active and ${planning} in planning, out of ${rows.length} projects.`;
@@ -53,9 +76,9 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             items={TABS.map((key) => ({
               key,
               href: key === "all" ? "/projects" : `/projects?tab=${key}`,
-              label: key === "all" ? "All" : readableLabel(key),
+              label: key === "all" ? "All" : key === "late" ? "Past end date" : readableLabel(key),
               active: tab === key,
-              count: key === "all" ? rows.length : rows.filter((project) => project.status === key).length,
+              count: key === "all" ? rows.length : key === "late" ? rows.filter((project) => isLate(project.id)).length : rows.filter((project) => project.status === key).length,
             }))}
           />
           {filtered.length === 0 ? (
@@ -75,9 +98,15 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                     <span className="flex flex-wrap items-center gap-1.5">
                       <Badge tone={statusTone(project.status)}>{project.status}</Badge>
                       <Badge tone={statusTone(project.priority)}>{project.priority}</Badge>
+                      {isLate(project.id) ? <Badge tone="error">Past end date</Badge> : null}
+                      {(stats.get(project.id)?.overdueTasks ?? 0) > 0 ? <Badge tone="warning">{stats.get(project.id)?.overdueTasks} overdue {stats.get(project.id)?.overdueTasks === 1 ? "task" : "tasks"}</Badge> : null}
                     </span>
                     <span className="mt-1.5 block text-base font-bold text-text">{project.name}</span>
                     {project.objective ? <span className="mt-1 line-clamp-2 block text-sm leading-relaxed text-secondary">{project.objective}</span> : null}
+                    <span className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <ProgressBar label="Tasks" percent={stats.get(project.id)?.tasks.percent ?? null} note={`${stats.get(project.id)?.tasks.done ?? 0} of ${stats.get(project.id)?.tasks.counted ?? 0} done`} />
+                      <ProgressBar label="Phases" percent={stats.get(project.id)?.phases.percent ?? null} note={`${stats.get(project.id)?.phases.done ?? 0} of ${stats.get(project.id)?.phases.total ?? 0} done`} />
+                    </span>
                     <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-secondary">
                       <span>{names.get(project.ownerId) ?? "No owner"}</span>
                       <span>
@@ -115,6 +144,13 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                   ))}
                 </Select>
               </Field>
+              <Field label="Phases">
+                <Select name="template" defaultValue={templates[0]?.name}>
+                  {templates.map((item) => (
+                    <option key={item.name} value={item.name}>{item.name} ({item.phases.length})</option>
+                  ))}
+                </Select>
+              </Field>
               <Field label="Priority">
                 <Select name="priority" defaultValue="medium">
                   <option value="low">Low</option>
@@ -124,6 +160,16 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
               </Field>
             </ActionForm>
           </Card>
+          {canTemplate ? (
+            <Card className="mt-3">
+              <p className="text-xs font-bold text-primary">Settings</p>
+              <h2 className="mt-1 text-lg font-bold">Phase templates</h2>
+              <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">One per line, like “Event: Plan, Run, Review”. A new project starts from one of these. Phases can still be changed on each project.</p>
+              <ActionForm action={saveProjectTemplates} submitLabel="Save templates">
+                <Field label="Templates"><Textarea name="templates" required defaultValue={templatesToText(templates)} /></Field>
+              </ActionForm>
+            </Card>
+          ) : null}
         </Drawer>
       </div>
     </div>

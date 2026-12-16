@@ -189,6 +189,16 @@ Anyone signed in can open a request from `/approvals` ("Request approval"). It i
 
 The task form lists each active department head (from `departments.head_id`) in its own group above everyone else. It is a shortcut to the same `task:assign` path, not a separate permission.
 
+### Project progress
+
+Shown on `/projects` and the project page as two separate counts, never one blended score:
+
+- **Tasks:** completed ÷ tasks on the project. Draft tasks are left out. A task with no phase still counts.
+- **Phases:** completed phases ÷ all phases.
+- **Schedule:** days to `endAt`. "Past end date" means `endAt` has passed and the project is not completed or archived. Overdue tasks are flagged separately.
+
+Phases are per project: the owner (PIC) or anyone with `task:assign` can add, rename, reorder, remove, and set a phase to planned, active, or completed. Each change writes project history and activity. `tasks.phase_id` is optional. New projects start from a phase template chosen on the create form. Templates (`project.phase_templates` in `settings`) are edited by people with `task:assign`; the default is the original five web phases. Rules are in `lib/project-rules.ts`, writes in `lib/actions/projects.ts`. Everyone who can open Projects sees the progress.
+
 ### Notices vs SOP vs approval
 
 | Record | Who writes | Who reads |

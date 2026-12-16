@@ -5,6 +5,7 @@ const needed: Record<string, { name: string; sql: string }[]> = {
   tasks: [
     { name: "purpose", sql: "ALTER TABLE tasks ADD COLUMN purpose text" },
     { name: "category", sql: "ALTER TABLE tasks ADD COLUMN category text" },
+    { name: "phase_id", sql: "ALTER TABLE tasks ADD COLUMN phase_id text" },
   ],
   task_collaborators: [
     { name: "role_in_task", sql: "ALTER TABLE task_collaborators ADD COLUMN role_in_task text DEFAULT 'contributor' NOT NULL" },
