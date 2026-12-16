@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -48,6 +48,7 @@ import {
 import { canEditProfile, getAuthContext, requirePermission, hasPermission } from "@/lib/auth/context";
 import { recordActivity, recordAudit, notify } from "@/lib/services/records";
 import { loadPhaseTemplates } from "@/lib/services/projects";
+import { peopleWith } from "@/lib/services/holders";
 import { assertMaxThreeSuperiors, cannotDeleteSelf, deriveEquipmentStatus } from "@/lib/services/org";
 import { inferSkillsFromRecentWork } from "@/lib/services/skills";
 import { canTransitionTask, overdueDays, type TaskStatus } from "@/lib/permissions";
@@ -423,6 +424,26 @@ export async function completeTask(form: FormData) {
     .update(tasks)
     .set({ status: "submitted", updatedAt: submittedAt })
     .where(eq(tasks.id, parsed.taskId));
+  const earlier = (await db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.taskId, parsed.taskId))).map((row) => row.id).filter((rowId) => rowId !== completionId);
+  if (earlier.length > 0) {
+    await db
+      .update(approvals)
+      .set({ status: "rejected", decision: "superseded", decidedAt: now() })
+      .where(and(eq(approvals.type, "task_completion"), eq(approvals.status, "pending"), inArray(approvals.relatedId, earlier)));
+  }
+  await db.insert(approvals).values({
+    id: newId(),
+    type: "task_completion",
+    relatedType: "completion",
+    relatedId: completionId,
+    requesterId: ctx.person.id,
+    status: "pending",
+    createdAt: submittedAt,
+  });
+  for (const reviewer of await peopleWith("task:review", ctx.person.isDemo)) {
+    if (reviewer.id === ctx.person.id || reviewer.id === task.assigneeId) continue;
+    await notify({ personId: reviewer.id, title: "Completion to review", body: task.title, href: "/approvals", kind: "approval" });
+  }
   await recordActivity({
     actorId: ctx.person.id,
     action: "task.completion_submitted",

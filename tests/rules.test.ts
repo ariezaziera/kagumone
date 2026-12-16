@@ -33,6 +33,13 @@ describe("task workflow", () => {
         now: new Date("2020-01-02"),
       }),
     ).toBe(false);
+    expect(
+      isTaskOverdue({
+        officialDeadline: new Date("2020-01-01"),
+        status: "submitted",
+        now: new Date("2020-01-02"),
+      }),
+    ).toBe(false);
   });
 });
 

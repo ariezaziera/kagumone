@@ -89,7 +89,7 @@ export default async function PerformancePage({ params, searchParams }: { params
       </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Metric label="Assigned" value={facts.tasks.assigned} note="Tasks assigned in this period. Drafts are not counted." icon={ListChecks} wash="bg-blue-soft" ink="text-info" />
-        <Metric label="Completed" value={facts.tasks.completed} note={`${facts.tasks.onTime} by the deadline, ${facts.tasks.late} late${facts.tasks.completed - facts.tasks.onTime - facts.tasks.late > 0 ? `, ${facts.tasks.completed - facts.tasks.onTime - facts.tasks.late} with no completion record` : ""}.`} icon={CheckCheck} wash="bg-green-soft" ink="text-success" />
+        <Metric label="Completed" value={facts.tasks.completed} note={`${facts.tasks.onTime} by the deadline, ${facts.tasks.late} late${facts.tasks.completed - facts.tasks.onTime - facts.tasks.late > 0 ? `, ${facts.tasks.completed - facts.tasks.onTime - facts.tasks.late} with no completion record` : ""}${facts.tasks.awaitingReview > 0 ? `. ${facts.tasks.awaitingReview} more awaiting review` : ""}.`} icon={CheckCheck} wash="bg-green-soft" ink="text-success" />
         <Metric label="Finished late" value={facts.tasks.late} note={facts.tasks.averageLateDays === null ? "None finished late." : `Average ${facts.tasks.averageLateDays} days late.`} icon={Timer} wash="bg-yellow-soft" ink="text-warning" />
         <Metric label="Still overdue" value={facts.tasks.stillOverdue} note="Open and past the official deadline now." icon={Clock3} wash="bg-primary-light" ink="text-primary" valueClass={facts.tasks.stillOverdue > 0 ? "text-error" : "text-text"} />
       </div>

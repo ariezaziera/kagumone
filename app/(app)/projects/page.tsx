@@ -104,7 +104,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                     <span className="mt-1.5 block text-base font-bold text-text">{project.name}</span>
                     {project.objective ? <span className="mt-1 line-clamp-2 block text-sm leading-relaxed text-secondary">{project.objective}</span> : null}
                     <span className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <ProgressBar label="Tasks" percent={stats.get(project.id)?.tasks.percent ?? null} note={`${stats.get(project.id)?.tasks.done ?? 0} of ${stats.get(project.id)?.tasks.counted ?? 0} done`} />
+                      <ProgressBar label="Tasks" percent={stats.get(project.id)?.tasks.percent ?? null} note={`${stats.get(project.id)?.tasks.done ?? 0} of ${stats.get(project.id)?.tasks.counted ?? 0} done${(stats.get(project.id)?.tasks.awaitingReview ?? 0) > 0 ? ` · ${stats.get(project.id)?.tasks.awaitingReview} awaiting review` : ""}`} />
                       <ProgressBar label="Phases" percent={stats.get(project.id)?.phases.percent ?? null} note={`${stats.get(project.id)?.phases.done ?? 0} of ${stats.get(project.id)?.phases.total ?? 0} done`} />
                     </span>
                     <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-secondary">

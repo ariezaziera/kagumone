@@ -34,6 +34,7 @@ export const PERMISSIONS = [
   "issue:manage",
   "event:manage",
   "approval:decide",
+  "task:review",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -85,6 +86,7 @@ export const SEED_ROLE_PERMISSIONS: Record<RoleKey, Permission[]> = {
     "issue:manage",
     "event:manage",
     "approval:decide",
+    "task:review",
   ],
   executive: [
     "task:create",
@@ -119,6 +121,7 @@ export const SEED_ROLE_PERMISSIONS: Record<RoleKey, Permission[]> = {
     "issue:manage",
     "event:manage",
     "approval:decide",
+    "task:review",
   ],
   staff: [
     "task:create",
@@ -181,7 +184,8 @@ export function isTaskOverdue(input: {
   now?: Date;
 }) {
   if (!input.officialDeadline) return false;
-  if (input.status === "completed") return false;
+  // Handed in and waiting for review is not overdue: the completion record carries any lateness.
+  if (input.status === "completed" || input.status === "submitted") return false;
   const deadline = new Date(input.officialDeadline);
   const current = input.now ?? new Date();
   return deadline.getTime() < current.getTime();

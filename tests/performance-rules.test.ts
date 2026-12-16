@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarizePerson } from "@/lib/performance-rules";
+import { reviewSummary, summarizePerson } from "@/lib/performance-rules";
 
 const d = (s: string) => new Date(s);
 const none = { start: null, end: null };
@@ -37,16 +37,34 @@ describe("performance facts", () => {
 
   it("counts tasks without counting drafts or other people", () => {
     const f = summarizePerson("p", data, { start: d("2027-01-01"), end: d("2027-01-31") }, now);
-    expect(f.tasks).toEqual({ assigned: 3, completed: 2, onTime: 1, late: 1, averageLateDays: 3, stillOverdue: 1 });
+    expect(f.tasks).toEqual({ assigned: 3, completed: 2, awaitingReview: 0, onTime: 1, late: 1, averageLateDays: 3, stillOverdue: 1 });
   });
   it("uses the first review only for content", () => {
     const f = summarizePerson("p", data, none, now);
     expect(f.content).toEqual({ involved: 3, reviewed: 2, passedFirstReview: 1, neededCorrections: 1 });
+  });
+  it("keeps work awaiting review out of overdue and out of completed", () => {
+    const withSubmitted = { ...data, tasks: [...data.tasks, { id: "t7", assigneeId: "p", status: "submitted", officialDeadline: d("2027-01-05"), assignedAt: d("2027-01-04"), createdAt: d("2027-01-04") }] };
+    const f = summarizePerson("p", withSubmitted, { start: d("2027-01-01"), end: d("2027-01-31") }, now);
+    expect(f.tasks).toMatchObject({ completed: 2, awaitingReview: 1, stillOverdue: 1 });
   });
   it("counts extension outcomes", () => {
     expect(summarizePerson("p", data, none, now).extensions).toEqual({ requested: 2, approved: 1, rejected: 0, pending: 1 });
   });
   it("respects the period", () => {
     expect(summarizePerson("p", data, { start: d("2026-05-01"), end: d("2026-07-01") }, now).tasks.assigned).toBe(1);
+  });
+
+  it("summarises the review queue without counting superseded reviews", () => {
+    const r = reviewSummary(
+      [
+        { status: "pending", decision: null, createdAt: d("2027-01-30"), decidedAt: null },
+        { status: "approved", decision: "accepted", createdAt: d("2027-01-01"), decidedAt: d("2027-01-03") },
+        { status: "rejected", decision: "returned", createdAt: d("2027-01-01"), decidedAt: d("2027-01-02") },
+        { status: "rejected", decision: "superseded", createdAt: d("2027-01-01"), decidedAt: d("2027-01-05") },
+      ],
+      d("2027-02-01"),
+    );
+    expect(r).toEqual({ pending: 1, accepted: 1, returned: 1, averageDaysWaiting: 1.7 });
   });
 });

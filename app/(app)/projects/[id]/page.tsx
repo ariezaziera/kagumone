@@ -79,7 +79,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       <Card>
         <p className="text-xs font-bold text-primary">Progress</p>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <ProgressBar label="Tasks" percent={taskStats.percent} note={`${taskStats.done} of ${taskStats.counted} done. Drafts are not counted.`} />
+          <ProgressBar label="Tasks" percent={taskStats.percent} note={`${taskStats.done} of ${taskStats.counted} done${taskStats.awaitingReview > 0 ? `, ${taskStats.awaitingReview} awaiting review` : ""}. Drafts are not counted.`} />
           <ProgressBar label="Phases" percent={phaseStats.percent} note={`${phaseStats.done} of ${phaseStats.total} done${currentPhase ? ` · now: ${currentPhase.name}` : ""}`} />
         </div>
         <p className="mt-3 text-sm text-secondary">

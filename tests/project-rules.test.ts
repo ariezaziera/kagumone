@@ -4,7 +4,8 @@ import { parseTemplates, phaseProgress, projectSchedule, readTemplates, DEFAULT_
 describe("project rules", () => {
   it("leaves drafts out of task progress", () => {
     const r = taskProgress([{ status: "draft" }, { status: "completed" }, { status: "in_progress" }, { status: "completed" }]);
-    expect(r).toEqual({ counted: 3, done: 2, percent: 67 });
+    expect(r).toEqual({ counted: 3, done: 2, awaitingReview: 0, percent: 67 });
+    expect(taskProgress([{ status: "submitted" }, { status: "completed" }])).toMatchObject({ done: 1, awaitingReview: 1, percent: 50 });
     expect(taskProgress([{ status: "draft" }]).percent).toBeNull();
   });
   it("counts completed phases", () => {

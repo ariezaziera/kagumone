@@ -277,6 +277,18 @@ async function main() {
     )
   `);
 
+  // Completions handed in before reviews existed wait for a decision. Marked so they can be accepted together.
+  const backfilled = await client.execute(`
+    INSERT INTO approvals (id, type, related_type, related_id, requester_id, status, details, created_at)
+    SELECT lower(hex(randomblob(16))), 'task_completion', 'completion', c.id, c.completed_by_id, 'pending', 'backfilled', c.created_at
+    FROM task_completions c
+    JOIN tasks t ON t.id = c.task_id
+    WHERE t.status = 'submitted'
+      AND c.id = (SELECT c2.id FROM task_completions c2 WHERE c2.task_id = c.task_id ORDER BY c2.created_at DESC LIMIT 1)
+      AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.type = 'task_completion' AND a.related_id = c.id)
+  `);
+  console.log("Completion reviews opened for earlier submissions:", backfilled.rowsAffected);
+
   const tasks = await client.execute("PRAGMA table_info(tasks)");
   console.log(
     "tasks columns:",

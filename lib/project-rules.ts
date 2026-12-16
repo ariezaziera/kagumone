@@ -47,7 +47,8 @@ export function readTemplates(value: string | undefined): PhaseTemplate[] {
 export function taskProgress(tasks: { status: string }[]) {
   const counted = tasks.filter((task) => task.status !== "draft");
   const done = counted.filter((task) => task.status === "completed").length;
-  return { counted: counted.length, done, percent: counted.length === 0 ? null : Math.round((done / counted.length) * 100) };
+  const awaitingReview = counted.filter((task) => task.status === "submitted").length;
+  return { counted: counted.length, done, awaitingReview, percent: counted.length === 0 ? null : Math.round((done / counted.length) * 100) };
 }
 
 export function phaseProgress(phases: { status: string }[]) {

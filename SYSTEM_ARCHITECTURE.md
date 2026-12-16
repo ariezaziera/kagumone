@@ -86,7 +86,7 @@ Nav items with a capability check: KPI (`kpi:view`), Reports and Workload (`repo
 
 Phone bar: Dashboard, Tasks (`/my-tasks`), Calendar, Chats, Notifications. The menu button opens the full sidebar. `/more` still lists those groups and is not on the bar.
 
-A red count appears when something is waiting. My Tasks counts assigned work that is pending acknowledgement or past the official deadline. Calendar counts assigned work whose deadline is today in Asia/Kuala_Lumpur. Chats counts unread messages. Notifications counts unread notices. Approvals counts pending decisions for someone who can decide them. Equipment counts this person’s overdue loans. A collapsed sidebar group shows the total of its items. The menu button shows that total for items that are not already on the phone bar.
+A red count appears when something is waiting. My Tasks counts assigned work that is pending acknowledgement or past the official deadline. Calendar counts assigned work whose deadline is today in Asia/Kuala_Lumpur. Chats counts unread messages. Notifications counts unread notices. Approvals counts pending decisions for someone who can decide them (extensions, general requests, or completion reviews). Equipment counts this person’s overdue loans. A collapsed sidebar group shows the total of its items. The menu button shows that total for items that are not already on the phone bar.
 
 The header **New** menu shows only actions the person may perform: Create Task, New Project, Add Content, Post Notice, Borrow Equipment.
 
@@ -117,6 +117,7 @@ Added capability keys (beyond the original catalog):
 | `issue:manage` | Read and update issues and complaints (same seed) |
 | `event:manage` | Schedule and remove calendar meetings and events (same seed) |
 | `approval:decide` | Decide a general approval request (same seed) |
+| `task:review` | Accept or return a submitted completion record (same seed) |
 
 Seeded operating rules currently in use (reviewable in Administration; not frozen law):
 
@@ -176,6 +177,10 @@ A new handover is `pending_approval` and opens an `approvals` row (`type` `hando
 ### Department head
 
 `departments.head_id`, set in Administration. It is a label, not a permission.
+
+### Completion review
+
+Submitting a completion record sets the task to `submitted` and opens an `approvals` row of `type` `task_completion` (related id = the completion record). `submitted` means awaiting review: it is not counted as completed, and it is not overdue (the record keeps `overdue_days`). A `task:review` holder opens `/approvals` and either accepts (task becomes `completed`, `completed_at` set from the work-completed time) or returns it with a required comment (task goes back to `in_progress`, the person is notified and sees the comment on the task and can submit again; the old record stays as history). Nobody reviews their own work: not the assignee and not the person who submitted. A resubmission supersedes any review still pending for that task. `scripts/ensure-schema.ts` opens a review marked `backfilled` for tasks that were already `submitted` before this existed; the review list offers one button to accept all of those at once, skipping the reviewer's own. `/reports` shows waiting, accepted, returned, and average days waiting. Rules in `lib/actions/reviews.ts`; the form keeps its choice and comment when a decision is refused (`components/completion-review.tsx`).
 
 ### General approvals
 
