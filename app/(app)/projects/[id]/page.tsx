@@ -7,7 +7,7 @@ import { contents, projectHistory, projectMembers, projectPhases, tasks } from "
 import { addProjectMember, updateProject } from "@/lib/actions/core";
 import { getProject, keepUnlessDemoOwned, listFiles, listPeople } from "@/lib/queries";
 import { getAuthContext, hasPermission } from "@/lib/auth/context";
-import { addPhase, movePhase, removePhase, renamePhase, setPhaseStatus, setTaskPhase } from "@/lib/actions/projects";
+import { addPhase, changeProjectOwner, movePhase, removePhase, renamePhase, setPhaseStatus, setTaskPhase } from "@/lib/actions/projects";
 import { PHASE_STATUSES, phaseProgress, projectSchedule, taskProgress } from "@/lib/project-rules";
 import { ProgressBar } from "@/components/project-progress";
 import { ActionForm } from "@/components/action-form";
@@ -254,6 +254,21 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                 );
               })}
             </div>
+            {hasPermission(ctx, "task:assign") ? (
+              <div className="mt-4 border-t border-border pt-4">
+                <ActionForm action={changeProjectOwner} submitLabel="Change person in charge">
+                  <input type="hidden" name="projectId" value={id} />
+                  <Field label="Person in charge (PIC)">
+                    <Select name="ownerId" defaultValue="">
+                      <option value="" disabled>Choose a person</option>
+                      {peopleRows.filter((person) => person.organizationalStatus === "active" && person.id !== project.ownerId).map((person) => (
+                        <option key={person.id} value={person.id}>{person.fullName}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                </ActionForm>
+              </div>
+            ) : null}
             <div className="mt-4 border-t border-border pt-4">
               <ActionForm action={addProjectMember} submitLabel="Add member">
                 <input type="hidden" name="projectId" value={id} />

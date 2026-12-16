@@ -49,7 +49,7 @@ import { canEditProfile, getAuthContext, requirePermission, hasPermission } from
 import { recordActivity, recordAudit, notify } from "@/lib/services/records";
 import { loadPhaseTemplates } from "@/lib/services/projects";
 import { peopleWith } from "@/lib/services/holders";
-import { assertMaxThreeSuperiors, cannotDeleteSelf, deriveEquipmentStatus } from "@/lib/services/org";
+import { assertCanAddReporting, cannotDeleteSelf, deriveEquipmentStatus } from "@/lib/services/org";
 import { inferSkillsFromRecentWork } from "@/lib/services/skills";
 import { canTransitionTask, overdueDays, type TaskStatus } from "@/lib/permissions";
 import { newId, now, readableLabel } from "@/lib/utils";
@@ -1236,7 +1236,7 @@ export async function setReporting(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "team:edit");
   const personId = String(form.get("personId"));
   const superiorId = String(form.get("superiorId"));
-  await assertMaxThreeSuperiors(personId, superiorId);
+  await assertCanAddReporting(ctx.person.id, personId, superiorId);
   await db.insert(reportingRelationships).values({
     id: newId(),
     personId,
@@ -1253,6 +1253,36 @@ export async function setReporting(form: FormData) {
     newValue: { superiorId },
   });
   revalidatePath("/team");
+  revalidatePath(`/team/${personId}`);
+}
+
+/** Ends one reporting link. The history stays: the link is marked ended, not deleted. */
+export async function removeReporting(form: FormData) {
+  const ctx = requirePermission(await getAuthContext(), "team:edit");
+  const linkId = String(form.get("linkId") ?? "");
+  const [link] = await db.select().from(reportingRelationships).where(eq(reportingRelationships.id, linkId));
+  if (!link || link.status !== "active") throw new Error("That reporting link is already gone.");
+  if (link.personId === ctx.person.id) throw new Error("You cannot change who you report to. Someone else has to do it.");
+  // Older data can hold the same link twice; end every active copy so the person really stops reporting there.
+  await db
+    .update(reportingRelationships)
+    .set({ status: "ended", endedAt: now() })
+    .where(
+      and(
+        eq(reportingRelationships.personId, link.personId),
+        eq(reportingRelationships.superiorId, link.superiorId),
+        eq(reportingRelationships.status, "active"),
+      ),
+    );
+  await recordAudit({
+    actorId: ctx.person.id,
+    action: "reporting.removed",
+    entityType: "person",
+    entityId: link.personId,
+    previousValue: { superiorId: link.superiorId },
+  });
+  revalidatePath("/team");
+  revalidatePath(`/team/${link.personId}`);
 }
 
 export async function setLastWorkingDay(form: FormData) {

@@ -4,10 +4,10 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { projectHistory, projectPhases, projects, tasks } from "@/lib/db/schema";
+import { people, projectHistory, projectMembers, projectPhases, projects, tasks } from "@/lib/db/schema";
 import { getAuthContext, hasPermission, type AuthContext } from "@/lib/auth/context";
 import { PHASE_STATUSES, PROJECT_TEMPLATES_KEY, parseTemplates } from "@/lib/project-rules";
-import { recordActivity, recordAudit } from "@/lib/services/records";
+import { notify, recordActivity, recordAudit } from "@/lib/services/records";
 import { writeSetting } from "@/lib/services/kpi";
 import { newId, now } from "@/lib/utils";
 
@@ -127,4 +127,35 @@ export async function saveProjectTemplates(form: FormData) {
   await writeSetting(PROJECT_TEMPLATES_KEY, JSON.stringify(templates), now(), newId());
   await recordAudit({ actorId: ctx.person.id, action: "project.templates_changed", entityType: "setting", entityId: "project.phase_templates", newValue: templates });
   revalidatePath("/projects");
+}
+
+/** Changes the person in charge of a project. The previous PIC stays on as an ordinary member. */
+export async function changeProjectOwner(form: FormData) {
+  const ctx = await signedIn();
+  if (!hasPermission(ctx, "task:assign")) throw new Error("Only people who can assign work can change the person in charge.");
+  const input = check(z.object({ projectId: z.string().min(1), ownerId: z.string().min(1, "Choose a person.") }), { projectId: text(form, "projectId"), ownerId: text(form, "ownerId") });
+  const [project] = await db.select().from(projects).where(eq(projects.id, input.projectId));
+  if (!project) throw new Error("Project not found.");
+  if (project.ownerId === input.ownerId) throw new Error("That person is already in charge.");
+  const [next] = await db.select().from(people).where(eq(people.id, input.ownerId));
+  if (!next || next.organizationalStatus !== "active") throw new Error("Choose an active person.");
+  const [previous] = await db.select().from(people).where(eq(people.id, project.ownerId));
+
+  await db.update(projects).set({ ownerId: next.id, updatedAt: now() }).where(eq(projects.id, project.id));
+  const members = await db.select().from(projectMembers).where(eq(projectMembers.projectId, project.id));
+  for (const member of members.filter((row) => row.personId === project.ownerId && row.roleLabel === "owner")) {
+    await db.update(projectMembers).set({ roleLabel: null }).where(eq(projectMembers.id, member.id));
+  }
+  const existing = members.filter((row) => row.personId === next.id);
+  if (existing.length > 0) {
+    await db.update(projectMembers).set({ roleLabel: "owner" }).where(eq(projectMembers.id, existing[0].id));
+  } else {
+    await db.insert(projectMembers).values({ id: newId(), projectId: project.id, personId: next.id, roleLabel: "owner", createdAt: now() });
+  }
+  await recordAudit({ actorId: ctx.person.id, action: "project.owner_changed", entityType: "project", entityId: project.id, previousValue: { ownerId: project.ownerId }, newValue: { ownerId: next.id } });
+  await log(ctx, project.id, "owner", previous?.fullName ?? project.ownerId, next.fullName, `${ctx.person.fullName} made ${next.fullName} in charge of ${project.name}`);
+  await notify({ personId: next.id, title: "You are in charge of a project", body: project.name, href: `/projects/${project.id}`, kind: "project" });
+  if (previous && previous.id !== ctx.person.id && previous.id !== next.id) {
+    await notify({ personId: previous.id, title: "Project handed to someone else", body: `${project.name} is now led by ${next.fullName}.`, href: `/projects/${project.id}`, kind: "project" });
+  }
 }

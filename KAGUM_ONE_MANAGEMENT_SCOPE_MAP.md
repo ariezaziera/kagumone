@@ -18,7 +18,7 @@ Status words:
 | 2 | Boleh monitor KPI ketua department | Siap (diuji) | `/kpi`, tab "Department heads" | Target, recorded actual, percent, and status. Management records actuals by hand. Periods, categories, units, and status lines (default 100% / 70%) are all set by management. Also tabs for Everyone and each department. |
 | 3 | Boleh monitor progress task dan projek | Siap (diuji) | `/projects`, `/projects/:id`, `/tasks`, `/kanban`, `/approvals` | Two separate bars: tasks done ÷ tasks, phases done ÷ phases. "Past end date" flag, overdue-task count, and tasks awaiting review shown separately. No blended score. |
 | 4 | Boleh nampak performance setiap staff dan intern | Siap (diuji) | `/team/:id/performance`, CSV at `/reports` | Counts and dates only: tasks assigned, done, on time, late, still overdue; content first-review result; extension requests; KPI percent; the person's own write-ups. No score, no ranking. Private management notes. Each view of someone else is audited. |
-| 5 | Aturkan penambahan projek dan PIC setiap projek | **Sebahagian** | `/projects` Create project; `/projects/:id` People | Creating a project, choosing its PIC (owner), and adding members works. **PIC cannot be changed after the project is created**: the update form only changes name, status, and notes. |
+| 5 | Aturkan penambahan projek dan PIC setiap projek | Siap (diuji) | `/projects` Create project; `/projects/:id` People | Create a project, choose its PIC, add members, and **change the PIC later** ("Change person in charge", needs `task:assign`). The earlier PIC stays on as a member; the change goes into project history and audit, and both people are notified. |
 | 6 | Boleh uruskan staff and all the details | Sedia ada | `/team`, `/team/:id`, `/admin` | Invite, edit profile, reset password, department, last working day, deactivate, delete. |
 | 7 | Set SOP untuk setiap department dan setiap projek | Siap (dibuka sahaja) | `/knowledge` | Each article can be tied to a department or a project, or left for the whole company. Filter by either. Publishing needs `knowledge:manage`. |
 | 8 | Uruskan problem / isu / aduan, dan approval on anything | Siap | `/issues`; `/approvals` | Issues and complaints existed (anonymous option). **New:** "Request approval" for anything with no flow of its own, decided by `approval:decide`; nobody decides their own. Extensions and handovers keep their flows. The general approval was opened but its decision by a second person was not clicked through. |
@@ -26,13 +26,13 @@ Status words:
 | 10 | Set event / notice di kalendar untuk makluman staff | Sedia ada | `/notices`, `/calendar` | Not touched. |
 | 11 | Approval handover | Sedia ada | `/handover`, `/approvals` | Not touched. |
 | 12 | Report review | Siap (diuji) | `/approvals` (completion review); `/weekly` (weekly reports) | Two things. **Completion review:** submitted work is accepted or returned with a comment; before this, nothing could mark a task completed. **Weekly report:** written by everyone, read and marked by management, Friday reminder, nav count. |
-| 13 | Organization chart boleh edit dan update | **Sebahagian** | `/team`, "Organization chart" and "Reporting link" | A person can be given a superior (up to three) and the chart redraws. **A single reporting link cannot be removed or replaced.** Links only end when the whole person is deactivated or deleted. Adding the same link twice is not blocked. |
+| 13 | Organization chart boleh edit dan update | Siap (diuji) | `/team` "Reporting link"; `/team/:id` "Reports to" | Add a superior (up to three) and the chart redraws. **Remove** a single link from that person's page; to change a link, remove the old one and add the new one. The history stays (the link is marked ended). Blocked: a duplicate link, reporting to oneself, a loop (someone reporting up to a person who reports to them), and changing your own reporting line. |
 | 14 | Boleh set meeting dengan team | Sedia ada | `/calendar` | Invitees optional; no invitees means everyone. Needs `event:manage`. |
 | 15 | Monitor KPI dengan mudah | Siap | `/kpi` | Same as item 2: one page, filtered by department heads, colour status. |
 
 ## Not built
 
-- Nothing in the scope list is missing entirely. The two "Sebahagian" rows are the only open gaps.
+- Nothing in the scope list is missing entirely, and no row is "Sebahagian" any more.
 - Not requested and not built: weekly-report reminders to managers, department heads seeing only their own members' reports, and any score or ranking of people.
 
 ## Before it goes live

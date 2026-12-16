@@ -174,6 +174,12 @@ A new handover is `pending_approval` and opens an `approvals` row (`type` `hando
 
 `calendar_events` with invitees in `calendar_event_people`. No invitee rows means everyone. Times are entered as Asia/Kuala_Lumpur.
 
+### Project PIC and reporting lines
+
+The project owner is the PIC. People with `task:assign` change it on the project page (`changeProjectOwner`): the new PIC must be active, the previous PIC stays as a member, and project history, audit, and notices record it.
+
+A reporting link is added with `setReporting` and ended with `removeReporting` (status `ended`, history kept). Both need `team:edit`. Refused: a duplicate, reporting to oneself, a loop (`lib/org-rules.ts`), a fourth superior, and changing your own line. To change a link, end the old one and add the new one.
+
 ### Department head
 
 `departments.head_id`, set in Administration. It is a label, not a permission.
