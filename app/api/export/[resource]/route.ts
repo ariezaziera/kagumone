@@ -6,6 +6,10 @@ import { isTaskOverdue } from "@/lib/permissions";
 import { listPeriods, loadPerformanceData, resolvePeriod } from "@/lib/services/performance";
 import { summarizePerson } from "@/lib/performance-rules";
 import { recordAudit } from "@/lib/services/records";
+import { db } from "@/lib/db";
+import { weeklyReports } from "@/lib/db/schema";
+import { inArray } from "drizzle-orm";
+import { weekKey } from "@/lib/weekly-rules";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ resource: string }> }) {
   const ctx = await getAuthContext();
@@ -23,7 +27,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   else if (resource === "equipment") rows = await listEquipment();
   else if (resource === "kpi") rows = (await listKpi()).targets;
   else if (resource === "time") rows = await listTime();
-  else if (resource === "performance") {
+  else if (resource === "weekly") {
+    const names = new Map((await listPeople()).map((p) => [p.id, p.fullName]));
+    const reports = await db.select().from(weeklyReports).where(inArray(weeklyReports.status, ["submitted", "reviewed"]));
+    rows = reports
+      .filter((r) => names.has(r.personId))
+      .map((r) => ({ person: names.get(r.personId), week_starting: weekKey(r.weekStart), status: r.status, done: r.accomplishments, next_week: r.nextPlans, blockers: r.blockers ?? "", other: r.notes ?? "", reviewed_by: r.reviewedById ? names.get(r.reviewedById) ?? "" : "", review_comment: r.reviewComment ?? "" }));
+  } else if (resource === "performance") {
     const { periodId, range } = resolvePeriod(request.nextUrl.searchParams.get("period") ?? undefined, await listPeriods());
     const [data, directory] = await Promise.all([loadPerformanceData(), listPeople()]);
     rows = directory.filter(isDirectoryPerson).map((p) => {

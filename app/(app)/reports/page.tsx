@@ -21,6 +21,7 @@ const EXPORTS = [
   { key: "kpi", note: "KPI targets." },
   { key: "workload", note: "Each person and their active task count." },
   { key: "time", note: "Recorded time entries, with planned and actual minutes." },
+  { key: "weekly", note: "Submitted weekly reports." },
   { key: "team", note: "People records." },
 ] as const;
 

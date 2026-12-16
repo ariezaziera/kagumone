@@ -63,6 +63,25 @@ async function main() {
   console.log("Patching schema at", url);
 
   await client.execute(`
+    CREATE TABLE IF NOT EXISTS weekly_reports (
+      id text PRIMARY KEY NOT NULL,
+      person_id text NOT NULL,
+      week_start integer NOT NULL,
+      accomplishments text NOT NULL DEFAULT '',
+      next_plans text NOT NULL DEFAULT '',
+      blockers text,
+      notes text,
+      status text NOT NULL DEFAULT 'draft',
+      submitted_at integer,
+      reviewed_by_id text,
+      reviewed_at integer,
+      review_comment text,
+      created_at integer NOT NULL,
+      updated_at integer NOT NULL
+    )
+  `);
+  await client.execute("CREATE UNIQUE INDEX IF NOT EXISTS weekly_reports_person_week ON weekly_reports (person_id, week_start)");
+  await client.execute(`
     CREATE TABLE IF NOT EXISTS performance_notes (
       id text PRIMARY KEY NOT NULL,
       person_id text NOT NULL,

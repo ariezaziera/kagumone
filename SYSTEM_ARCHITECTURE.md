@@ -178,6 +178,12 @@ A new handover is `pending_approval` and opens an `approvals` row (`type` `hando
 
 `departments.head_id`, set in Administration. It is a label, not a permission.
 
+### Weekly reports
+
+`/weekly`, table `weekly_reports` (one per person per week, unique on person and week). A week runs Monday 00:00 to Sunday 23:59 in Malaysia (`lib/weekly-rules.ts`, fixed UTC+8 arithmetic, independent of the server zone). Everyone active writes their own: what was done, what is next (both required to submit), optional blockers and notes. A draft is private to its author. A submitted report can be edited until it is reviewed; a reviewed one is locked. Weeks that have not started cannot be reported. Beside the form, the page lists the person's tasks accepted as completed that week and tasks due the following week, for reference only.
+
+People with `reports:view` get a Team tab: submitted and reviewed reports for the week, the people with no submitted report, and a review form (optional comment). Nobody reviews their own report. Reviewing writes the audit trace and notifies the author (`kind` `weekly_report`). The activity feed records that a report was submitted, never its text. CSV: `/api/export/weekly`. Writes are in `lib/actions/weekly.ts`.
+
 ### Completion review
 
 Submitting a completion record sets the task to `submitted` and opens an `approvals` row of `type` `task_completion` (related id = the completion record). `submitted` means awaiting review: it is not counted as completed, and it is not overdue (the record keeps `overdue_days`). A `task:review` holder opens `/approvals` and either accepts (task becomes `completed`, `completed_at` set from the work-completed time) or returns it with a required comment (task goes back to `in_progress`, the person is notified and sees the comment on the task and can submit again; the old record stays as history). Nobody reviews their own work: not the assignee and not the person who submitted. A resubmission supersedes any review still pending for that task. `scripts/ensure-schema.ts` opens a review marked `backfilled` for tasks that were already `submitted` before this existed; the review list offers one button to accept all of those at once, skipping the reviewer's own. `/reports` shows waiting, accepted, returned, and average days waiting. Rules in `lib/actions/reviews.ts`; the form keeps its choice and comment when a decision is refused (`components/completion-review.tsx`).
