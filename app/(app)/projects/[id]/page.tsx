@@ -6,7 +6,10 @@ import { db } from "@/lib/db";
 import { contents, projectHistory, projectMembers, projectPhases, tasks } from "@/lib/db/schema";
 import { addProjectMember, updateProject } from "@/lib/actions/core";
 import { getProject, keepUnlessDemoOwned, listFiles, listPeople } from "@/lib/queries";
-import { getAuthContext } from "@/lib/auth/context";
+import { getAuthContext, hasPermission } from "@/lib/auth/context";
+import { addPhase, changeProjectOwner, movePhase, removePhase, renamePhase, setPhaseStatus, setTaskPhase } from "@/lib/actions/projects";
+import { PHASE_STATUSES, phaseProgress, projectSchedule, taskProgress } from "@/lib/project-rules";
+import { ProgressBar } from "@/components/project-progress";
 import { ActionForm } from "@/components/action-form";
 import { PersonAvatar } from "@/components/person-avatar";
 import { FileCards } from "@/components/record-files";
@@ -40,6 +43,12 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const owner = names.get(project.ownerId);
   const projectFiles = files.filter((file) => file.relatedType === "project" && file.relatedId === id);
   const orderedPhases = [...phases].sort((a, b) => a.sortOrder - b.sortOrder);
+  const canManage = ctx.person.id === project.ownerId || hasPermission(ctx, "task:assign");
+  const taskStats = taskProgress(relatedTasks);
+  const phaseStats = phaseProgress(orderedPhases);
+  const schedule = projectSchedule(project);
+  const currentPhase = orderedPhases.find((phase) => phase.status === "active") ?? orderedPhases.find((phase) => phase.status !== "completed");
+  const phaseTaskCount = (phaseId: string) => relatedTasks.filter((task) => task.phaseId === phaseId && task.status !== "draft");
 
   return (
     <div className="space-y-5">
@@ -67,6 +76,24 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <p className="text-base font-bold text-text">{health}</p>
         <p className="text-sm text-secondary">{healthNote}</p>
       </div>
+      <Card>
+        <p className="text-xs font-bold text-primary">Progress</p>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <ProgressBar label="Tasks" percent={taskStats.percent} note={`${taskStats.done} of ${taskStats.counted} done${taskStats.awaitingReview > 0 ? `, ${taskStats.awaitingReview} awaiting review` : ""}. Drafts are not counted.`} />
+          <ProgressBar label="Phases" percent={phaseStats.percent} note={`${phaseStats.done} of ${phaseStats.total} done${currentPhase ? ` · now: ${currentPhase.name}` : ""}`} />
+        </div>
+        <p className="mt-3 text-sm text-secondary">
+          {schedule.daysLeft === null
+            ? "No end date is set."
+            : schedule.late
+              ? `Past the end date by ${Math.abs(schedule.daysLeft)} ${Math.abs(schedule.daysLeft) === 1 ? "day" : "days"}.`
+              : schedule.daysLeft >= 0 && project.status !== "completed" && project.status !== "archived"
+                ? `${schedule.daysLeft} ${schedule.daysLeft === 1 ? "day" : "days"} to the end date.`
+                : `End date ${formatDate(project.endAt)}.`}
+          {overdue.length > 0 ? ` ${overdue.length} ${overdue.length === 1 ? "task is" : "tasks are"} past the official deadline.` : ""}
+        </p>
+        <p className="mt-1 text-xs text-secondary">Percentages are counts divided by counts. They do not judge the quality of the work.</p>
+      </Card>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.9fr)]">
         <div className="space-y-4">
           <Card>
@@ -92,16 +119,62 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               <ol className="mt-3 space-y-2">
                 {orderedPhases.map((phase, index) => {
                   const face = statusFace(phase.status);
+                  const inPhase = phaseTaskCount(phase.id);
                   return (
-                    <li key={phase.id} className="flex items-center gap-3 rounded-[14px] border border-border px-3 py-2.5">
-                      <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${face.wash} ${face.ink}`}>{index + 1}</span>
-                      <span className="min-w-0 flex-1 text-sm font-semibold">{phase.name}</span>
-                      <Badge tone={statusTone(phase.status)}>{phase.status}</Badge>
+                    <li key={phase.id} className="rounded-[14px] border border-border px-3 py-2.5">
+                      <div className="flex items-center gap-3">
+                        <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${face.wash} ${face.ink}`}>{index + 1}</span>
+                        <span className="min-w-0 flex-1 text-sm font-semibold">{phase.name}</span>
+                        <span className="text-xs text-secondary">{inPhase.filter((task) => task.status === "completed").length}/{inPhase.length} tasks</span>
+                        <Badge tone={statusTone(phase.status)}>{readableLabel(phase.status)}</Badge>
+                      </div>
+                      {canManage ? (
+                        <details className="mt-2 rounded-[12px] bg-canvas px-3 py-2">
+                          <summary className="cursor-pointer text-xs font-semibold">Change this phase</summary>
+                          <div className="mt-3 space-y-3">
+                            <ActionForm action={setPhaseStatus} submitLabel="Set status">
+                              <input type="hidden" name="phaseId" value={phase.id} />
+                              <Select name="status" defaultValue={phase.status}>
+                                {PHASE_STATUSES.map((item) => <option key={item} value={item}>{readableLabel(item)}</option>)}
+                              </Select>
+                            </ActionForm>
+                            <ActionForm action={renamePhase} submitLabel="Rename">
+                              <input type="hidden" name="phaseId" value={phase.id} />
+                              <Input name="name" defaultValue={phase.name} required />
+                            </ActionForm>
+                            <div className="flex flex-wrap gap-2">
+                              {index > 0 ? (
+                                <ActionForm action={movePhase} submitLabel="Move earlier">
+                                  <input type="hidden" name="phaseId" value={phase.id} />
+                                  <input type="hidden" name="direction" value="up" />
+                                </ActionForm>
+                              ) : null}
+                              {index < orderedPhases.length - 1 ? (
+                                <ActionForm action={movePhase} submitLabel="Move later">
+                                  <input type="hidden" name="phaseId" value={phase.id} />
+                                  <input type="hidden" name="direction" value="down" />
+                                </ActionForm>
+                              ) : null}
+                              <ActionForm action={removePhase} submitLabel="Remove phase">
+                                <input type="hidden" name="phaseId" value={phase.id} />
+                              </ActionForm>
+                            </div>
+                          </div>
+                        </details>
+                      ) : null}
                     </li>
                   );
                 })}
               </ol>
             )}
+            {canManage ? (
+              <div className="mt-4 border-t border-border pt-4">
+                <ActionForm action={addPhase} submitLabel="Add phase">
+                  <input type="hidden" name="projectId" value={project.id} />
+                  <Field label="New phase"><Input name="name" required /></Field>
+                </ActionForm>
+              </div>
+            ) : null}
           </Card>
           <section>
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -116,6 +189,26 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               </RecordList>
             )}
           </section>
+          {orderedPhases.length > 0 && relatedTasks.length > 0 && (canManage || relatedTasks.some((task) => task.assigneeId === ctx.person.id || task.creatorId === ctx.person.id)) ? (
+            <Card>
+              <h2 className="text-base font-bold">Tasks by phase</h2>
+              <p className="mb-3 mt-1 text-xs text-secondary">Optional. A task without a phase still counts in the task percent.</p>
+              <ul className="space-y-2">
+                {relatedTasks.filter((task) => canManage || task.assigneeId === ctx.person.id || task.creatorId === ctx.person.id).map((task) => (
+                  <li key={task.id} className="rounded-[14px] bg-canvas px-3 py-2.5">
+                    <p className="mb-2 text-sm font-semibold">{task.title}</p>
+                    <ActionForm action={setTaskPhase} submitLabel="Save phase">
+                      <input type="hidden" name="taskId" value={task.id} />
+                      <Select name="phaseId" defaultValue={task.phaseId ?? ""}>
+                        <option value="">No phase</option>
+                        {orderedPhases.map((phase) => <option key={phase.id} value={phase.id}>{phase.name}</option>)}
+                      </Select>
+                    </ActionForm>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
           <section>
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 text-lg font-bold"><Clapperboard size={18} aria-hidden /> Related content</h2>
@@ -161,6 +254,21 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                 );
               })}
             </div>
+            {hasPermission(ctx, "task:assign") ? (
+              <div className="mt-4 border-t border-border pt-4">
+                <ActionForm action={changeProjectOwner} submitLabel="Change person in charge">
+                  <input type="hidden" name="projectId" value={id} />
+                  <Field label="Person in charge (PIC)">
+                    <Select name="ownerId" defaultValue="">
+                      <option value="" disabled>Choose a person</option>
+                      {peopleRows.filter((person) => person.organizationalStatus === "active" && person.id !== project.ownerId).map((person) => (
+                        <option key={person.id} value={person.id}>{person.fullName}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                </ActionForm>
+              </div>
+            ) : null}
             <div className="mt-4 border-t border-border pt-4">
               <ActionForm action={addProjectMember} submitLabel="Add member">
                 <input type="hidden" name="projectId" value={id} />

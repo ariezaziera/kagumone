@@ -3,16 +3,20 @@ import { redirect } from "next/navigation";
 import { inArray } from "drizzle-orm";
 import { CheckCheck, Clock3, ListChecks } from "lucide-react";
 import { decideExtension } from "@/lib/actions/core";
+import { decideGeneralApproval, requestApproval } from "@/lib/actions/management";
+import { acceptBacklog } from "@/lib/actions/reviews";
+import { CompletionReviewForm } from "@/components/completion-review";
+import { Drawer } from "@/components/drawer";
 import { getAuthContext, hasPermission } from "@/lib/auth/context";
 import { db } from "@/lib/db";
 import { canDecideHandover } from "@/lib/services/handover-approval";
 import { HandoverDecisionForm } from "@/components/handover-approval";
-import { handovers, taskExtensions, tasks } from "@/lib/db/schema";
+import { handovers, taskCompletions, taskExtensions, tasks } from "@/lib/db/schema";
 import { allApprovals, listPeople } from "@/lib/queries";
 import { recordHref } from "@/components/record-files";
 import { ActionForm } from "@/components/action-form";
 import { PersonAvatar } from "@/components/person-avatar";
-import { Badge, EmptyState, Field, Select, Textarea, statusTone } from "@/components/ui";
+import { Badge, Card, EmptyState, Field, Input, Select, Textarea, statusTone } from "@/components/ui";
 import { RecordList } from "@/components/list-controls";
 import { Metric, ViewPills, WorkHero, linkButton } from "@/components/work-surface";
 import { formatDate, formatDateTime, readableLabel } from "@/lib/utils";
@@ -28,8 +32,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   if (!ctx) redirect("/login");
   const { view = "pending" } = await searchParams;
   const canDecide = hasPermission(ctx, "task:approve_extension");
+  const canDecideGeneral = hasPermission(ctx, "approval:decide");
+  const canReview = hasPermission(ctx, "task:review");
   const [approvalRows, peopleRows] = await Promise.all([allApprovals(), listPeople()]);
-  const rows = canDecide
+  const rows = canDecide || canDecideGeneral || canReview
     ? approvalRows
     : approvalRows.filter((row) => row.requesterId === ctx.person.id || row.reviewerId === ctx.person.id);
   const handoverIds = rows.filter((row) => row.type === "handover").map((row) => row.relatedId);
@@ -39,7 +45,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const extensionIds = rows.filter((row) => row.type === "task_extension").map((row) => row.relatedId);
   const extensions = extensionIds.length > 0 ? await db.select().from(taskExtensions).where(inArray(taskExtensions.id, extensionIds)) : [];
   const extensionById = new Map(extensions.map((row) => [row.id, row]));
-  const taskIds = [...new Set(extensions.map((row) => row.taskId))];
+  const completionIds = rows.filter((row) => row.type === "task_completion").map((row) => row.relatedId);
+  const completionRows = completionIds.length > 0 ? await db.select().from(taskCompletions).where(inArray(taskCompletions.id, completionIds)) : [];
+  const completionById = new Map(completionRows.map((row) => [row.id, row]));
+  const taskIds = [...new Set([...extensions.map((row) => row.taskId), ...completionRows.map((row) => row.taskId)])];
   const taskRows = taskIds.length > 0 ? await db.select().from(tasks).where(inArray(tasks.id, taskIds)) : [];
   const taskById = new Map(taskRows.map((row) => [row.id, row]));
   const pending = rows.filter((row) => row.status === "pending");
@@ -57,9 +66,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         kicker="Approvals"
         title="Decisions"
         artWash="bg-yellow-soft"
-        description={canDecide ? `${summary} You can record a decision on a task extension.` : `${summary} Recording a decision uses the extension approval permission.`}
+        description={canDecide ? `${summary} You can record decisions here.` : `${summary} Recording a decision uses the extension approval permission.`}
         actions={
           <>
+            <a className={linkButton("primary")} href="#request-approval">Request approval</a>
             <Link className={linkButton()} href="/activity">Activity</Link>
             <Link className={linkButton()} href="/tasks">Tasks</Link>
           </>
@@ -77,6 +87,13 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           { key: "all", href: "/approvals?view=all", label: "All", active: view === "all", count: rows.length },
         ]}
       />
+      {canReview && view !== "decided" && pending.some((row) => row.type === "task_completion" && row.details === "backfilled") ? (
+        <div className="rounded-[24px] border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]">
+          <p className="text-sm font-bold">{pending.filter((row) => row.type === "task_completion" && row.details === "backfilled").length} completions were handed in before reviews began</p>
+          <p className="mb-3 mt-1 text-xs text-secondary">Review them one by one below, or accept all of them at once. Your own work is skipped.</p>
+          <ActionForm action={async () => { "use server"; await acceptBacklog(); }} submitLabel="Accept all earlier completions"><span /></ActionForm>
+        </div>
+      ) : null}
       {filtered.length === 0 ? (
         <EmptyState
           illustration={view === "pending" ? "caught-up" : "search"}
@@ -91,6 +108,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
             const extension = approval.type === "task_extension" ? extensionById.get(approval.relatedId) : null;
             const task = extension ? taskById.get(extension.taskId) : null;
             const handover = approval.type === "handover" ? handoverById.get(approval.relatedId) : null;
+            const completion = approval.type === "task_completion" ? completionById.get(approval.relatedId) : null;
+            const completionTask = completion ? taskById.get(completion.taskId) : null;
+            const canReviewThis = Boolean(completion && completionTask) && approval.status === "pending" && canReview && ctx.person.id !== completionTask!.assigneeId && ctx.person.id !== completion!.completedById;
             const relatedHref = task ? `/tasks/${task.id}` : handover ? "/handover" : recordHref(approval.relatedType, approval.relatedId);
             const decidesHandover = Boolean(handover) && approval.status === "pending" && canDecideHandover({ personId: ctx.person.id, holdsPermission: hasPermission(ctx, "handover:approve"), requesterId: approval.requesterId, outgoingPersonId: handover!.outgoingPersonId, reviewerId: approval.reviewerId });
             return (
@@ -98,7 +118,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
                 key={approval.id}
                 data-record=""
                 data-sort={approval.createdAt ? new Date(approval.createdAt).toISOString() : ""}
-                data-label-text={`${readableLabel(approval.type)} ${approval.status} ${requester?.fullName ?? ""} ${reviewer?.fullName ?? ""} ${task?.title ?? ""} ${extension?.reason ?? ""} ${approval.comment ?? ""}`}
+                data-label-text={`${readableLabel(approval.type)} ${approval.status} ${requester?.fullName ?? ""} ${reviewer?.fullName ?? ""} ${task?.title ?? ""} ${completionTask?.title ?? ""} ${approval.title ?? ""} ${approval.details ?? ""} ${extension?.reason ?? ""} ${approval.comment ?? ""}`}
                 className="relative overflow-hidden rounded-[24px] border border-border bg-surface shadow-[var(--shadow-card)]"
               >
                 <span className={`absolute inset-y-0 left-0 w-1.5 ${STATUS_BAR[approval.status] ?? "bg-charcoal"}`} aria-hidden />
@@ -114,6 +134,27 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
                       <p className="text-xs text-secondary">Requested {formatDateTime(approval.createdAt)}</p>
                     </div>
                   </div>
+                  {approval.type === "general" ? (
+                    <div className="rounded-[14px] bg-canvas px-3 py-2.5">
+                      <p className="text-sm font-semibold">{approval.title}</p>
+                      {approval.details ? <p className="mt-2 whitespace-pre-wrap text-sm text-secondary">{approval.details}</p> : null}
+                    </div>
+                  ) : null}
+                  {completion && completionTask ? (
+                    <div className="rounded-[14px] bg-canvas px-3 py-2.5">
+                      <Link href={`/tasks/${completionTask.id}`} className="text-sm font-semibold text-info">{completionTask.title}</Link>
+                      <p className="mt-1 text-xs text-secondary">
+                        Submitted {formatDateTime(completion.submittedAt ?? completion.createdAt)} · {completion.overdueDays > 0 ? `${completion.overdueDays} days past the deadline` : "by the deadline"}
+                        {approval.details === "backfilled" ? " · handed in before reviews began" : ""}
+                      </p>
+                      {completion.summary ? <p className="mt-2 whitespace-pre-wrap text-sm text-secondary">{completion.summary}</p> : null}
+                      {completion.problems && completion.problems !== "No issues encountered" ? <p className="mt-2 whitespace-pre-wrap text-sm text-secondary"><span className="font-semibold text-text">Problems: </span>{completion.problems}</p> : null}
+                    </div>
+                  ) : null}
+                  {canReviewThis ? <CompletionReviewForm approvalId={approval.id} /> : null}
+                  {approval.status === "pending" && approval.type === "task_completion" && !canReviewThis ? (
+                    <p className="text-sm text-secondary">{canReview ? "Someone else has to review your own work." : "Waiting for someone with the review permission."}</p>
+                  ) : null}
                   {task ? (
                     <div className="rounded-[14px] bg-canvas px-3 py-2.5">
                       <Link href={`/tasks/${task.id}`} className="text-sm font-semibold text-info">{task.title}</Link>
@@ -139,14 +180,29 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
                       </Field>
                     </ActionForm>
                   ) : null}
+                  {approval.status === "pending" && approval.type === "general" && canDecideGeneral && approval.requesterId !== ctx.person.id ? (
+                    <ActionForm action={decideGeneralApproval} submitLabel="Record decision">
+                      <input type="hidden" name="approvalId" value={approval.id} />
+                      <Field label="Decision">
+                        <Select name="decision">
+                          <option value="approved">Approve</option>
+                          <option value="rejected">Reject</option>
+                        </Select>
+                      </Field>
+                      <Field label="Comment"><Textarea name="comment" /></Field>
+                    </ActionForm>
+                  ) : null}
+                  {approval.status === "pending" && approval.type === "general" && !(canDecideGeneral && approval.requesterId !== ctx.person.id) ? (
+                    <p className="text-sm text-secondary">{approval.requesterId === ctx.person.id ? "Waiting for someone else to decide your request." : "Waiting for someone with the approval permission."}</p>
+                  ) : null}
                   {decidesHandover ? <HandoverDecisionForm handoverId={approval.relatedId} /> : null}
                   {approval.status === "pending" && approval.type === "handover" && !decidesHandover ? (
                     <p className="text-sm text-secondary">Waiting for {reviewer?.fullName ?? "an approver"}.</p>
                   ) : null}
-                  {approval.status === "pending" && !canDecide && approval.type !== "handover" ? (
+                  {approval.status === "pending" && !canDecide && approval.type !== "handover" && approval.type !== "general" && approval.type !== "task_completion" ? (
                     <p className="text-sm text-secondary">Waiting for someone with the extension approval permission.</p>
                   ) : null}
-                  {approval.status === "pending" && canDecide && approval.type !== "task_extension" && approval.type !== "handover" ? (
+                  {approval.status === "pending" && canDecide && approval.type !== "task_extension" && approval.type !== "handover" && approval.type !== "general" && approval.type !== "task_completion" ? (
                     <p className="text-sm text-secondary">This request type has no decision form on this page.</p>
                   ) : null}
                   {approval.status !== "pending" ? (
@@ -164,6 +220,17 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           })}
         </RecordList>
       )}
+      <Drawer id="request-approval" label="Request approval">
+        <Card>
+          <p className="text-xs font-bold text-primary">New request</p>
+          <h2 className="mt-1 text-lg font-bold">Ask for an approval</h2>
+          <p className="mb-4 mt-1 text-xs leading-relaxed text-secondary">For anything without its own flow. Extensions and handovers are requested from their own pages.</p>
+          <ActionForm action={requestApproval} submitLabel="Send request">
+            <Field label="What needs approval"><Input name="title" required /></Field>
+            <Field label="Details"><Textarea name="details" /></Field>
+          </ActionForm>
+        </Card>
+      </Drawer>
     </div>
   );
 }

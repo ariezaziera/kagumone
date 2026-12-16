@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { db } from "@/lib/db";
 import { people, personSkills, reportingRelationships, skills, tasks } from "@/lib/db/schema";
-import { deactivatePerson, deletePerson, setLastWorkingDay } from "@/lib/actions/core";
+import { deactivatePerson, deletePerson, removeReporting, setLastWorkingDay } from "@/lib/actions/core";
 import { canEditProfile, getAuthContext, hasPermission } from "@/lib/auth/context";
 import { visibleSignInEmail } from "@/lib/auth/pending-email";
 import { ActionForm } from "@/components/action-form";
@@ -12,7 +12,7 @@ import { PersonAvatar } from "@/components/person-avatar";
 import { ProfileForm } from "@/components/profile-form";
 import { Badge, Card, Field, Input, Textarea, statusTone } from "@/components/ui";
 import { RecordList } from "@/components/list-controls";
-import { WorkHero } from "@/components/work-surface";
+import { WorkHero, linkButton } from "@/components/work-surface";
 import { formatDate, readableLabel } from "@/lib/utils";
 import { hideDemoWorkspace } from "@/lib/services/demo-scope";
 import { inferredLevelLabel } from "@/lib/services/skills";
@@ -44,6 +44,7 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
   const editable = canEditProfile(ctx, person.id);
   const canReset = hasPermission(ctx, "user:invite") && person.id !== ctx.person.id && Boolean(person.userId);
   const canEditEmployment = hasPermission(ctx, "team:edit") && ctx.person.id !== person.id;
+  const canEditReporting = canEditEmployment;
   const canDeactivate = hasPermission(ctx, "team:delete") && ctx.person.id !== person.id;
 
   return (
@@ -63,6 +64,9 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
           <>
             <Badge tone={statusTone(person.organizationalStatus)}>{person.organizationalStatus}</Badge>
             {person.isDemo ? <Badge tone="yellow">Demo</Badge> : null}
+            {ctx.person.id === person.id || hasPermission(ctx, "reports:view") ? (
+              <Link className={linkButton()} href={`/team/${person.id}/performance`}>Performance</Link>
+            ) : null}
           </>
         }
       />
@@ -121,6 +125,13 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
                       ) : (
                         <div className="flex items-center gap-3 rounded-[14px] bg-canvas px-3 py-2.5">{body}</div>
                       )}
+                      {canEditReporting ? (
+                        <div className="mt-1.5">
+                          <ActionForm action={removeReporting} submitLabel="Remove this link">
+                            <input type="hidden" name="linkId" value={row.id} />
+                          </ActionForm>
+                        </div>
+                      ) : null}
                     </li>
                   );
                 })}

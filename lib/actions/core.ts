@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -47,7 +47,9 @@ import {
 } from "@/lib/db/schema";
 import { canEditProfile, getAuthContext, requirePermission, hasPermission } from "@/lib/auth/context";
 import { recordActivity, recordAudit, notify } from "@/lib/services/records";
-import { assertMaxThreeSuperiors, cannotDeleteSelf, deriveEquipmentStatus } from "@/lib/services/org";
+import { loadPhaseTemplates } from "@/lib/services/projects";
+import { peopleWith } from "@/lib/services/holders";
+import { assertCanAddReporting, cannotDeleteSelf, deriveEquipmentStatus } from "@/lib/services/org";
 import { inferSkillsFromRecentWork } from "@/lib/services/skills";
 import { canTransitionTask, overdueDays, type TaskStatus } from "@/lib/permissions";
 import { newId, now, readableLabel } from "@/lib/utils";
@@ -118,13 +120,9 @@ export async function createProject(form: FormData) {
     roleLabel: "owner",
     createdAt: now(),
   });
-  const defaultPhases = [
-    "Planning & Discovery",
-    "Information Architecture",
-    "Design & Prototyping",
-    "Development",
-    "Testing & Go Live",
-  ];
+  const templates = await loadPhaseTemplates();
+  const chosen = templates.find((item) => item.name === String(form.get("template") ?? "")) ?? templates[0];
+  const defaultPhases = chosen.phases;
   await db.insert(projectPhases).values(
     defaultPhases.map((name, i) => ({
       id: newId(),
@@ -426,6 +424,26 @@ export async function completeTask(form: FormData) {
     .update(tasks)
     .set({ status: "submitted", updatedAt: submittedAt })
     .where(eq(tasks.id, parsed.taskId));
+  const earlier = (await db.select({ id: taskCompletions.id }).from(taskCompletions).where(eq(taskCompletions.taskId, parsed.taskId))).map((row) => row.id).filter((rowId) => rowId !== completionId);
+  if (earlier.length > 0) {
+    await db
+      .update(approvals)
+      .set({ status: "rejected", decision: "superseded", decidedAt: now() })
+      .where(and(eq(approvals.type, "task_completion"), eq(approvals.status, "pending"), inArray(approvals.relatedId, earlier)));
+  }
+  await db.insert(approvals).values({
+    id: newId(),
+    type: "task_completion",
+    relatedType: "completion",
+    relatedId: completionId,
+    requesterId: ctx.person.id,
+    status: "pending",
+    createdAt: submittedAt,
+  });
+  for (const reviewer of await peopleWith("task:review", ctx.person.isDemo)) {
+    if (reviewer.id === ctx.person.id || reviewer.id === task.assigneeId) continue;
+    await notify({ personId: reviewer.id, title: "Completion to review", body: task.title, href: "/approvals", kind: "approval" });
+  }
   await recordActivity({
     actorId: ctx.person.id,
     action: "task.completion_submitted",
@@ -899,6 +917,8 @@ export async function upsertKpiTarget(form: FormData) {
   const periodId = String(form.get("periodId"));
   const targetValue = Number(form.get("targetValue"));
   const category = String(form.get("category") || "content").trim().toLowerCase() || "content";
+  const unit = String(form.get("unit") || "").trim().toLowerCase().slice(0, 30);
+  if (!Number.isFinite(targetValue) || targetValue < 0) throw new Error("Use zero or more for the target.");
   const existing = await db.query.kpiTargets.findFirst({
     where: and(eq(kpiTargets.personId, personId), eq(kpiTargets.periodId, periodId), eq(kpiTargets.category, category)),
   });
@@ -912,7 +932,7 @@ export async function upsertKpiTarget(form: FormData) {
       reason: String(form.get("reason") || "Updated target"),
       createdAt: now(),
     });
-    await db.update(kpiTargets).set({ targetValue, updatedAt: now() }).where(eq(kpiTargets.id, existing.id));
+    await db.update(kpiTargets).set({ targetValue, ...(unit ? { unit } : {}), updatedAt: now() }).where(eq(kpiTargets.id, existing.id));
     await notify({
       personId,
       title: "KPI updated",
@@ -936,7 +956,7 @@ export async function upsertKpiTarget(form: FormData) {
       periodId,
       category,
       targetValue,
-      unit: "count",
+      unit: unit || "count",
       createdById: ctx.person.id,
       createdAt: now(),
       updatedAt: now(),
@@ -1216,7 +1236,7 @@ export async function setReporting(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "team:edit");
   const personId = String(form.get("personId"));
   const superiorId = String(form.get("superiorId"));
-  await assertMaxThreeSuperiors(personId, superiorId);
+  await assertCanAddReporting(ctx.person.id, personId, superiorId);
   await db.insert(reportingRelationships).values({
     id: newId(),
     personId,
@@ -1233,6 +1253,36 @@ export async function setReporting(form: FormData) {
     newValue: { superiorId },
   });
   revalidatePath("/team");
+  revalidatePath(`/team/${personId}`);
+}
+
+/** Ends one reporting link. The history stays: the link is marked ended, not deleted. */
+export async function removeReporting(form: FormData) {
+  const ctx = requirePermission(await getAuthContext(), "team:edit");
+  const linkId = String(form.get("linkId") ?? "");
+  const [link] = await db.select().from(reportingRelationships).where(eq(reportingRelationships.id, linkId));
+  if (!link || link.status !== "active") throw new Error("That reporting link is already gone.");
+  if (link.personId === ctx.person.id) throw new Error("You cannot change who you report to. Someone else has to do it.");
+  // Older data can hold the same link twice; end every active copy so the person really stops reporting there.
+  await db
+    .update(reportingRelationships)
+    .set({ status: "ended", endedAt: now() })
+    .where(
+      and(
+        eq(reportingRelationships.personId, link.personId),
+        eq(reportingRelationships.superiorId, link.superiorId),
+        eq(reportingRelationships.status, "active"),
+      ),
+    );
+  await recordAudit({
+    actorId: ctx.person.id,
+    action: "reporting.removed",
+    entityType: "person",
+    entityId: link.personId,
+    previousValue: { superiorId: link.superiorId },
+  });
+  revalidatePath("/team");
+  revalidatePath(`/team/${link.personId}`);
 }
 
 export async function setLastWorkingDay(form: FormData) {
@@ -1501,12 +1551,22 @@ export async function saveKnowledge(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "knowledge:manage");
   const id = String(form.get("id") || newId());
   const body = String(form.get("body"));
+  const departmentId = String(form.get("departmentId") || "") || null;
+  const projectId = String(form.get("projectId") || "") || null;
+  if (departmentId && !(await db.query.departments.findFirst({ where: eq(departments.id, departmentId) }))) {
+    throw new Error("Department not found.");
+  }
+  if (projectId && !(await db.query.projects.findFirst({ where: eq(projects.id, projectId) }))) {
+    throw new Error("Project not found.");
+  }
   const existing = await db.query.knowledgeArticles.findFirst({ where: eq(knowledgeArticles.id, id) });
   if (existing) {
     await db.update(knowledgeArticles).set({
       title: String(form.get("title")),
       category: String(form.get("category")),
       body,
+      departmentId,
+      projectId,
       updatedAt: now(),
     }).where(eq(knowledgeArticles.id, id));
     await db.insert(knowledgeVersions).values({
@@ -1523,11 +1583,20 @@ export async function saveKnowledge(form: FormData) {
       category: String(form.get("category")),
       body,
       ownerId: ctx.person.id,
+      departmentId,
+      projectId,
       status: "published",
       createdAt: now(),
       updatedAt: now(),
     });
   }
+  await recordActivity({
+    actorId: ctx.person.id,
+    action: existing ? "knowledge.updated" : "knowledge.published",
+    entityType: "knowledge",
+    entityId: id,
+    summary: `${ctx.person.fullName} ${existing ? "updated" : "published"} ${String(form.get("title"))}`,
+  });
   revalidatePath("/knowledge");
 }
 

@@ -1,8 +1,9 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, Clock3, Paperclip, Users } from "lucide-react";
 import { db } from "@/lib/db";
+import { approvals } from "@/lib/db/schema";
 import {
   activityLogs,
   completionDeliverables,
@@ -88,7 +89,9 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
   const assigner = peopleRows.find((person) => person.id === task.creatorId);
   const project = projects.find((item) => item.id === task.projectId);
   const latest = completions[completions.length - 1];
-  const statusLabel = latest ? "Completion Submitted" : readableLabel(task.status);
+  const reviews = completionIds.length ? await db.select().from(approvals).where(and(eq(approvals.type, "task_completion"), inArray(approvals.relatedId, completionIds))) : [];
+  const lastReturned = [...reviews].filter((row) => row.decision === "returned").sort((a, b) => new Date(b.decidedAt ?? 0).getTime() - new Date(a.decidedAt ?? 0).getTime())[0];
+  const statusLabel = task.status === "submitted" ? "Awaiting review" : readableLabel(task.status);
   const overdue = isTaskOverdue(task);
   const timeline = [...history].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   const moves = nexts.filter((status) => status !== "acknowledged" && status !== "completed" && status !== "submitted");
@@ -315,10 +318,15 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
       <div className="grid gap-4 lg:grid-cols-2">
         <Card accent="green">
           <h2 className="text-lg font-bold">Completion notice</h2>
-          {latest ? (
-            <p className="mt-2 text-sm font-semibold text-success">Status: Completion submitted</p>
+          {task.status === "submitted" || task.status === "completed" ? (
+            <p className="mt-2 text-sm font-semibold text-success">{task.status === "completed" ? "Status: Completed. The completion was accepted." : "Status: Completion submitted. Waiting for review."}</p>
           ) : (
             <div className="mt-3">
+              {lastReturned ? (
+                <p className="mb-3 rounded-[12px] bg-yellow-soft px-3 py-2 text-sm text-text">
+                  <span className="font-semibold">Returned for changes: </span>{lastReturned.comment}
+                </p>
+              ) : null}
               <CompletionNotice
                 taskId={id}
                 ownerId={task.assigneeId}

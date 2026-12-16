@@ -153,7 +153,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
             <Drawer id="reporting-link" label="Reporting link">
               <Card>
                 <h2 className="text-base font-bold">Add a reporting link</h2>
-                <p className="mb-3 mt-1 text-xs leading-relaxed text-secondary">Up to three superiors. The chart updates from these links.</p>
+                <p className="mb-3 mt-1 text-xs leading-relaxed text-secondary">Up to three superiors, and nobody can report up to someone who reports to them. To change a link, remove the old one on the page of that person, then add the new one here.</p>
                 <ActionForm action={setReporting} submitLabel="Add reporting link">
                   <Field label="Person">
                     <Select name="personId" required>

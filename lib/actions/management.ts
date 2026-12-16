@@ -264,3 +264,76 @@ export async function deleteEvent(form: FormData) {
   await recordActivity({ actorId: ctx.person.id, action: "event.deleted", entityType: "calendar_event", entityId: id, summary: `${ctx.person.fullName} removed an event from the calendar.` });
   revalidatePath("/calendar");
 }
+
+/** Any signed-in person can ask for a decision on anything that has no dedicated flow. */
+export async function requestApproval(form: FormData) {
+  const ctx = await signedIn();
+  const input = check(
+    z.object({ title: z.string().min(3, "Give the request a title.").max(160), details: z.string().max(2000) }),
+    { title: text(form, "title"), details: text(form, "details") },
+  );
+  const id = newId();
+  await db.insert(approvals).values({
+    id,
+    type: "general",
+    relatedType: "general",
+    relatedId: id,
+    title: input.title,
+    details: input.details || null,
+    requesterId: ctx.person.id,
+    status: "pending",
+    createdAt: now(),
+  });
+  await recordActivity({
+    actorId: ctx.person.id,
+    action: "approval.requested",
+    entityType: "approval",
+    entityId: id,
+    summary: `${ctx.person.fullName} asked for approval: ${input.title}`,
+  });
+  const deciders = await peopleWith("approval:decide", ctx.person.isDemo);
+  for (const person of deciders) {
+    if (person.id === ctx.person.id) continue;
+    await notify({ personId: person.id, title: "Approval requested", body: input.title, href: "/approvals", kind: "approval" });
+  }
+  revalidatePath("/approvals");
+}
+
+export async function decideGeneralApproval(form: FormData) {
+  const ctx = requirePermission(await getAuthContext(), "approval:decide");
+  const input = check(
+    z.object({ approvalId: z.string().min(1), decision: z.enum(["approved", "rejected"]), comment: z.string().max(1000) }),
+    { approvalId: text(form, "approvalId"), decision: text(form, "decision"), comment: text(form, "comment") },
+  );
+  const [approval] = await db.select().from(approvals).where(eq(approvals.id, input.approvalId));
+  if (!approval || approval.type !== "general") throw new Error("Approval request not found.");
+  if (approval.status !== "pending") throw new Error("This request is already decided.");
+  if (approval.requesterId === ctx.person.id) throw new Error("Someone else has to decide your own request.");
+  await db
+    .update(approvals)
+    .set({ status: input.decision, decision: input.decision, comment: input.comment || null, reviewerId: ctx.person.id, decidedAt: now() })
+    .where(eq(approvals.id, approval.id));
+  await recordAudit({
+    actorId: ctx.person.id,
+    action: `approval.${input.decision}`,
+    entityType: "approval",
+    entityId: approval.id,
+    previousValue: approval.status,
+    newValue: { status: input.decision, comment: input.comment },
+  });
+  await recordActivity({
+    actorId: ctx.person.id,
+    action: `approval.${input.decision}`,
+    entityType: "approval",
+    entityId: approval.id,
+    summary: `${ctx.person.fullName} ${input.decision} a request: ${approval.title ?? "General approval"}`,
+  });
+  await notify({
+    personId: approval.requesterId,
+    title: `Request ${input.decision}`,
+    body: input.comment || approval.title || `Your request was ${input.decision}.`,
+    href: "/approvals",
+    kind: "approval",
+  });
+  revalidatePath("/approvals");
+}

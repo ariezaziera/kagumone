@@ -24,8 +24,10 @@ import {
   taskCollaborators,
   tasks,
   timeEntries,
+  weeklyReports,
 } from "@/lib/db/schema";
 import { isTaskOverdue } from "@/lib/permissions";
+import { weekDue } from "@/lib/weekly-rules";
 import { unreadChatCount } from "@/lib/services/chats";
 import { formatDateTime } from "@/lib/utils";
 import { demoPersonIds, hideDemoWorkspace, isSeedEquipment, onlyDemoPeople } from "@/lib/services/demo-scope";
@@ -83,7 +85,7 @@ function sameKualaLumpurDay(value: Date | string | null | undefined, now = new D
   return fmt.format(date) === fmt.format(now);
 }
 
-export async function navAttention(personId: string, canDecideApprovals: boolean) {
+export async function navAttention(personId: string, canDecideApprovals: boolean, canReviewReports = false) {
   const [tasks, loans, approvals, chats] = await Promise.all([
     listTasks(),
     openLoans(),
@@ -93,6 +95,16 @@ export async function navAttention(personId: string, canDecideApprovals: boolean
   const mine = tasks.filter((task) => task.assigneeId === personId && task.status !== "completed");
   const waiting = mine.filter((task) => task.status === "pending_acknowledgement" || isTaskOverdue(task));
   const dueToday = mine.filter((task) => sameKualaLumpurDay(task.officialDeadline));
+  // Weekly reports: my own, when one is due; and for reviewers, everything submitted and not yet read.
+  const dueWeek = weekDue();
+  const [myDue, submitted] = await Promise.all([
+    dueWeek
+      ? db.select({ status: weeklyReports.status }).from(weeklyReports).where(and(eq(weeklyReports.personId, personId), eq(weeklyReports.weekStart, dueWeek)))
+      : Promise.resolve([]),
+    canReviewReports ? db.select({ personId: weeklyReports.personId }).from(weeklyReports).where(eq(weeklyReports.status, "submitted")) : Promise.resolve([]),
+  ]);
+  const ownReportDue = dueWeek && !myDue.some((row) => row.status === "submitted" || row.status === "reviewed") ? 1 : 0;
+  const toReview = submitted.filter((row) => row.personId !== personId).length;
   const overdueLoans = loans.filter(
     (loan) => loan.borrowerId === personId && loan.expectedReturnAt != null && loan.expectedReturnAt.getTime() < Date.now(),
   );
@@ -102,6 +114,7 @@ export async function navAttention(personId: string, canDecideApprovals: boolean
     "/chats": chats,
     "/approvals": approvals.length,
     "/equipment": overdueLoans.length,
+    "/weekly": ownReportDue + toReview,
   };
 }
 
@@ -212,8 +225,10 @@ export async function listKpi() {
   const demoIds = await demoGate();
   if (!demoIds) return { periods, targets };
   const visibleTargets = targets.filter((target) => !demoIds.has(target.personId));
-  const periodIds = new Set(visibleTargets.map((target) => target.periodId));
-  return { periods: periods.filter((period) => periodIds.has(period.id)), targets: visibleTargets };
+  const visiblePeriodIds = new Set(visibleTargets.map((target) => target.periodId));
+  const withTargets = new Set(targets.map((target) => target.periodId));
+  // A period nobody has a target in yet is not demo data: keep it so a first target can be set.
+  return { periods: periods.filter((period) => visiblePeriodIds.has(period.id) || !withTargets.has(period.id)), targets: visibleTargets };
 }
 
 function isChatFile(row: { relatedType: string | null; category: string | null }) {

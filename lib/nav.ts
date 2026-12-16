@@ -51,6 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/chats", label: "Chats" },
       { href: "/equipment", label: "Equipment" },
       { href: "/issues", label: "Issues & Complaints" },
+      { href: "/weekly", label: "Weekly Reports" },
     ],
   },
   {

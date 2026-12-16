@@ -254,6 +254,7 @@ export const tasks = sqliteTable(
     title: text("title").notNull(),
     description: text("description"),
     projectId: text("project_id").references(() => projects.id),
+    phaseId: text("phase_id").references(() => projectPhases.id),
     creatorId: text("creator_id")
       .notNull()
       .references(() => people.id),
@@ -729,11 +730,52 @@ export const kpiHistory = sqliteTable("kpi_history", {
   createdAt: ts("created_at"),
 });
 
+/** One report per person per week. weekStart is Monday 00:00 in Malaysia. Read by the author and by people who can view reports. */
+export const weeklyReports = sqliteTable(
+  "weekly_reports",
+  {
+    id: id(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => people.id),
+    weekStart: ts("week_start"),
+    accomplishments: text("accomplishments").notNull().default(""),
+    nextPlans: text("next_plans").notNull().default(""),
+    blockers: text("blockers"),
+    notes: text("notes"),
+    status: text("status").notNull().default("draft"),
+    submittedAt: tsNull("submitted_at"),
+    reviewedById: text("reviewed_by_id").references(() => people.id),
+    reviewedAt: tsNull("reviewed_at"),
+    reviewComment: text("review_comment"),
+    createdAt: ts("created_at"),
+    updatedAt: ts("updated_at"),
+  },
+  (t) => [uniqueIndex("weekly_reports_person_week").on(t.personId, t.weekStart)],
+);
+
+/** Written by management about a person. Never shown to the person it is about. */
+export const performanceNotes = sqliteTable("performance_notes", {
+  id: id(),
+  personId: text("person_id")
+    .notNull()
+    .references(() => people.id),
+  authorId: text("author_id")
+    .notNull()
+    .references(() => people.id),
+  periodId: text("period_id").references(() => kpiPeriods.id),
+  body: text("body").notNull(),
+  createdAt: ts("created_at"),
+});
+
 export const approvals = sqliteTable("approvals", {
   id: id(),
   type: text("type").notNull(),
   relatedType: text("related_type").notNull(),
   relatedId: text("related_id").notNull(),
+  /** Only a general request ("any other approval") carries its own title and details. */
+  title: text("title"),
+  details: text("details"),
   requesterId: text("requester_id")
     .notNull()
     .references(() => people.id),
@@ -774,6 +816,8 @@ export const knowledgeArticles = sqliteTable("knowledge_articles", {
   category: text("category").notNull(),
   body: text("body").notNull(),
   ownerId: text("owner_id").references(() => people.id),
+  departmentId: text("department_id").references(() => departments.id),
+  projectId: text("project_id").references(() => projects.id),
   status: text("status").notNull().default("published"),
   createdAt: ts("created_at"),
   updatedAt: ts("updated_at"),
@@ -1002,6 +1046,8 @@ export const schema = {
   kpiTargets,
   kpiActuals,
   kpiHistory,
+  performanceNotes,
+  weeklyReports,
   approvals,
   handovers,
   handoverItems,
