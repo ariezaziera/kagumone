@@ -174,6 +174,12 @@ A new handover is `pending_approval` and opens an `approvals` row (`type` `hando
 
 `calendar_events` with invitees in `calendar_event_people`. No invitee rows means everyone. Times are entered as Asia/Kuala_Lumpur.
 
+### Form errors in production
+
+A production build hides the message of anything a server action throws, so a wrong date showed only "An error occurred in the Server Components render". Actions used by forms are therefore wrapped with `safeAction` (`lib/safe-action.ts`): the action returns `{ actionFailed: true, error }` instead of throwing, and `ActionForm` shows `error`. Client forms that call an action themselves use `await unwrap(action(form))` inside their own try/catch. Database and network errors are logged and replaced by a plain sentence; our own checks (a date out of order, a missing permission) are shown as written. An action that is not wrapped still throws and is still masked: chat, notifications, the kanban move, and the AI assistant. To add a new form action, write `async function nameImpl(...)` and `export const name = safeAction(nameImpl);`.
+
+A completion record can only be submitted while the task is In progress; the task page says so instead of offering a button that would fail. A person who is not visible in the workspace (such as a demo account) is shown as "Hidden account", not "Unassigned".
+
 ### Project PIC and reporting lines
 
 The project owner is the PIC. People with `task:assign` change it on the project page (`changeProjectOwner`): the new PIC must be active, the previous PIC stays as a member, and project history, audit, and notices record it.

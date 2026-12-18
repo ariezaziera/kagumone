@@ -1,5 +1,6 @@
 "use server";
 
+import { safeAction } from "@/lib/safe-action";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -21,7 +22,7 @@ async function signedIn(): Promise<AuthContext> {
 }
 
 /** Saves the signed-in person's own report for a week, as a draft or as submitted. Edits stay open until it is reviewed. */
-export async function saveWeeklyReport(form: FormData) {
+async function saveWeeklyReportImpl(form: FormData) {
   const ctx = await signedIn();
   const parsed = z
     .object({
@@ -82,7 +83,7 @@ export async function saveWeeklyReport(form: FormData) {
 }
 
 /** Management marks a submitted report as read, with an optional comment back to the author. */
-export async function reviewWeeklyReport(form: FormData) {
+async function reviewWeeklyReportImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "reports:view");
   const parsed = z.object({ reportId: z.string().min(1), comment: z.string().max(1000) }).safeParse({ reportId: text(form, "reportId"), comment: text(form, "comment") });
   if (!parsed.success) throw new Error("Check the form.");
@@ -104,3 +105,7 @@ export async function reviewWeeklyReport(form: FormData) {
   });
   revalidatePath("/weekly");
 }
+
+// Forms get a failure they can show, not a masked exception.
+export const reviewWeeklyReport = safeAction(reviewWeeklyReportImpl);
+export const saveWeeklyReport = safeAction(saveWeeklyReportImpl);

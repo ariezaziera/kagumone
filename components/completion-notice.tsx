@@ -1,5 +1,6 @@
 "use client";
 
+import { unwrap } from "@/lib/safe-action";
 import { useMemo, useState } from "react";
 import { completeTask } from "@/lib/actions/core";
 import { COLLAB_ROLES } from "@/lib/permissions";
@@ -91,7 +92,7 @@ export function CompletionNotice({
         );
         void form;
         try {
-          await completeTask(payload);
+          await unwrap(completeTask(payload));
           setOpen(false);
         } catch (err) {
           setError(err instanceof Error ? err.message : "Unable to submit.");

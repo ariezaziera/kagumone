@@ -1,5 +1,6 @@
 "use client";
 
+import { unwrap } from "@/lib/safe-action";
 import { useState } from "react";
 import { reviewCompletion } from "@/lib/actions/reviews";
 import { Button, Field, Select, Textarea } from "@/components/ui";
@@ -26,7 +27,7 @@ export function CompletionReviewForm({ approvalId }: { approvalId: string }) {
           form.set("approvalId", approvalId);
           form.set("decision", decision);
           form.set("comment", comment);
-          await reviewCompletion(form);
+          await unwrap(reviewCompletion(form));
         } catch (err) {
           setError(err instanceof Error ? err.message : "Something went wrong.");
         } finally {

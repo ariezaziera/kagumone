@@ -1,5 +1,6 @@
 "use server";
 
+import { safeAction } from "@/lib/safe-action";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -87,7 +88,7 @@ function revalidateMany(paths: string[]) {
   for (const p of paths) revalidatePath(p);
 }
 
-export async function createProject(form: FormData) {
+async function createProjectImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "task:create");
   const parsed = projectSchema.parse({
     name: form.get("name"),
@@ -143,7 +144,7 @@ export async function createProject(form: FormData) {
   return { id };
 }
 
-export async function updateProject(form: FormData) {
+async function updateProjectImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "task:edit");
   const id = String(form.get("id"));
   const existing = await db.query.projects.findFirst({ where: eq(projects.id, id) });
@@ -191,7 +192,7 @@ export async function updateProject(form: FormData) {
   revalidateMany(["/projects", `/projects/${id}`]);
 }
 
-export async function addProjectMember(form: FormData) {
+async function addProjectMemberImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "task:assign");
   const projectId = String(form.get("projectId"));
   const personId = String(form.get("personId"));
@@ -219,7 +220,7 @@ export async function addProjectMember(form: FormData) {
   revalidatePath(`/projects/${projectId}`);
 }
 
-export async function createTask(form: FormData) {
+async function createTaskImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "task:create");
   const parsed = taskSchema.parse({
     title: form.get("title"),
@@ -326,7 +327,7 @@ export async function transitionTask(taskId: string, next: TaskStatus) {
   revalidateMany(["/tasks", `/tasks/${taskId}`, "/kanban", "/my-tasks"]);
 }
 
-export async function completeTask(form: FormData) {
+async function completeTaskImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "task:complete");
   let deliverablesRaw: unknown[] = [];
   let peopleRaw: unknown[] = [];
@@ -456,7 +457,7 @@ export async function completeTask(form: FormData) {
   revalidateMany(["/tasks", `/tasks/${parsed.taskId}`, "/my-tasks", "/kanban", "/dashboard", "/skills", "/profile"]);
 }
 
-export async function addCollaborator(form: FormData) {
+async function addCollaboratorImpl(form: FormData) {
   const ctx = await getAuthContext();
   if (!ctx) throw new Error("You must be signed in.");
   const taskId = String(form.get("taskId"));
@@ -489,7 +490,7 @@ export async function addCollaborator(form: FormData) {
   revalidatePath(`/tasks/${taskId}`);
 }
 
-export async function requestExtension(form: FormData) {
+async function requestExtensionImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "task:request_extension");
   const parsed = extensionSchema.parse({
     taskId: form.get("taskId"),
@@ -540,7 +541,7 @@ export async function requestExtension(form: FormData) {
   revalidateMany(["/tasks", `/tasks/${parsed.taskId}`, "/approvals"]);
 }
 
-export async function decideExtension(form: FormData) {
+async function decideExtensionImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "task:approve_extension");
   const extensionId = String(form.get("extensionId"));
   const decision = String(form.get("decision"));
@@ -592,7 +593,7 @@ export async function decideExtension(form: FormData) {
   revalidateMany(["/approvals", "/tasks", `/tasks/${ext.taskId}`]);
 }
 
-export async function createContent(form: FormData) {
+async function createContentImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "content:create");
   const parsed = contentSchema.parse({
     title: form.get("title"),
@@ -676,7 +677,7 @@ export async function moveContentStage(contentId: string, stage: string) {
   revalidateMany(["/content", `/content/${contentId}`, "/publishing", "/skills", "/profile"]);
 }
 
-export async function submitQc(form: FormData) {
+async function submitQcImpl(form: FormData) {
   const ctx = await getAuthContext();
   if (!ctx) throw new Error("You must be signed in.");
   const parsed = z.object({
@@ -732,7 +733,7 @@ export async function submitQc(form: FormData) {
   revalidatePath("/skills");
 }
 
-export async function publishContent(form: FormData) {
+async function publishContentImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "content:publish");
   const contentId = String(form.get("contentId"));
   await db.insert(contentPublications).values({
@@ -763,7 +764,7 @@ export async function publishContent(form: FormData) {
   revalidateMany(["/publishing", "/content", `/content/${contentId}`]);
 }
 
-export async function registerEquipment(form: FormData) {
+async function registerEquipmentImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "equipment:register");
   const id = newId();
   await db.insert(equipment).values({
@@ -788,7 +789,7 @@ export async function registerEquipment(form: FormData) {
   revalidatePath("/equipment");
 }
 
-export async function borrowEquipment(form: FormData) {
+async function borrowEquipmentImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "equipment:borrow");
   const parsed = borrowSchema.parse({
     equipmentId: form.get("equipmentId"),
@@ -838,7 +839,7 @@ export async function borrowEquipment(form: FormData) {
   revalidateMany(["/equipment", `/equipment/${parsed.equipmentId}`]);
 }
 
-export async function returnEquipment(form: FormData) {
+async function returnEquipmentImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "equipment:return");
   const loanId = String(form.get("loanId"));
   const afterPhotoCount = Number(form.get("afterPhotoCount") || 0);
@@ -872,7 +873,7 @@ export async function returnEquipment(form: FormData) {
   revalidateMany(["/equipment", `/equipment/${loan.equipmentId}`]);
 }
 
-export async function forceReturnEquipment(form: FormData) {
+async function forceReturnEquipmentImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "equipment:force_return");
   const loanId = String(form.get("loanId"));
   const reason = String(form.get("reason") || "");
@@ -908,7 +909,7 @@ export async function forceReturnEquipment(form: FormData) {
   revalidatePath("/equipment");
 }
 
-export async function upsertKpiTarget(form: FormData) {
+async function upsertKpiTargetImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "kpi:edit");
   const personId = String(form.get("personId"));
   if (personId === ctx.person.id && !hasPermission(ctx, "kpi:create")) {
@@ -981,7 +982,7 @@ async function signInUsernameInUse(username: string, except?: { personId: string
   return Boolean(personRow && personRow.id !== except?.personId);
 }
 
-export async function updateProfile(form: FormData) {
+async function updateProfileImpl(form: FormData) {
   const ctx = await getAuthContext();
   if (!ctx) throw new Error("You must be signed in.");
   if (ctx.person.mustChangePassword) throw new Error("Set a new password before continuing.");
@@ -1146,7 +1147,7 @@ export async function updateProfile(form: FormData) {
   revalidateMany(["/profile", "/team", `/team/${person.id}`, "/dashboard"]);
 }
 
-export async function inviteUser(form: FormData) {
+async function inviteUserImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "user:invite");
   const blank = (value: FormDataEntryValue | null) => {
     const text = String(value ?? "").trim();
@@ -1232,7 +1233,7 @@ export async function inviteUser(form: FormData) {
   };
 }
 
-export async function setReporting(form: FormData) {
+async function setReportingImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "team:edit");
   const personId = String(form.get("personId"));
   const superiorId = String(form.get("superiorId"));
@@ -1257,7 +1258,7 @@ export async function setReporting(form: FormData) {
 }
 
 /** Ends one reporting link. The history stays: the link is marked ended, not deleted. */
-export async function removeReporting(form: FormData) {
+async function removeReportingImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "team:edit");
   const linkId = String(form.get("linkId") ?? "");
   const [link] = await db.select().from(reportingRelationships).where(eq(reportingRelationships.id, linkId));
@@ -1285,7 +1286,7 @@ export async function removeReporting(form: FormData) {
   revalidatePath(`/team/${link.personId}`);
 }
 
-export async function setLastWorkingDay(form: FormData) {
+async function setLastWorkingDayImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "team:edit");
   const personId = String(form.get("personId"));
   cannotDeleteSelf(ctx.person.id, personId);
@@ -1310,7 +1311,7 @@ export async function setLastWorkingDay(form: FormData) {
   revalidatePath(`/team/${personId}`);
 }
 
-export async function deactivatePerson(form: FormData) {
+async function deactivatePersonImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "team:delete");
   const personId = String(form.get("personId"));
   cannotDeleteSelf(ctx.person.id, personId);
@@ -1335,7 +1336,7 @@ export async function deactivatePerson(form: FormData) {
   revalidatePath("/team");
 }
 
-export async function deletePerson(form: FormData) {
+async function deletePersonImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "team:delete");
   const personId = String(form.get("personId"));
   cannotDeleteSelf(ctx.person.id, personId);
@@ -1414,7 +1415,7 @@ function parseHandoverRefs(value: FormDataEntryValue | null) {
   }
 }
 
-export async function createHandover(form: FormData) {
+async function createHandoverImpl(form: FormData) {
   const ctx = await getAuthContext();
   if (!ctx) throw new Error("You must be signed in.");
   const parsed = handoverSchema.parse({
@@ -1524,7 +1525,7 @@ export async function createHandover(form: FormData) {
   return { id };
 }
 
-export async function addHandoverFile(handoverId: string, fileId: string, filename: string) {
+async function addHandoverFileImpl(handoverId: string, fileId: string, filename: string) {
   const ctx = await getAuthContext();
   if (!ctx) throw new Error("You must be signed in.");
   const [handover] = await db.select().from(handovers).where(eq(handovers.id, handoverId));
@@ -1547,7 +1548,7 @@ export async function addHandoverFile(handoverId: string, fileId: string, filena
   revalidatePath("/handover");
 }
 
-export async function saveKnowledge(form: FormData) {
+async function saveKnowledgeImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "knowledge:manage");
   const id = String(form.get("id") || newId());
   const body = String(form.get("body"));
@@ -1600,7 +1601,7 @@ export async function saveKnowledge(form: FormData) {
   revalidatePath("/knowledge");
 }
 
-export async function createAnnouncement(form: FormData) {
+async function createAnnouncementImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "announcement:create");
   const id = newId();
   const kind = String(form.get("kind") || "announcement");
@@ -1628,7 +1629,7 @@ export async function createAnnouncement(form: FormData) {
   revalidateMany(["/dashboard", "/notices"]);
 }
 
-export async function createDepartment(form: FormData) {
+async function createDepartmentImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "administration:manage");
   const parsed = departmentSchema.safeParse({ name: form.get("name"), code: form.get("code") });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check the department.");
@@ -1660,7 +1661,7 @@ export async function createDepartment(form: FormData) {
   revalidateMany(["/admin", "/team", "/profile"]);
 }
 
-export async function updateDepartment(form: FormData) {
+async function updateDepartmentImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "administration:manage");
   const parsed = departmentUpdateSchema.safeParse({
     id: form.get("id"),
@@ -1701,7 +1702,7 @@ export async function updateDepartment(form: FormData) {
   revalidateMany(["/admin", "/team", "/profile"]);
 }
 
-export async function deleteDepartment(form: FormData) {
+async function deleteDepartmentImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "administration:manage");
   const id = String(form.get("id") || "");
   const [current] = await db.select().from(departments).where(eq(departments.id, id));
@@ -1728,7 +1729,7 @@ export async function deleteDepartment(form: FormData) {
   revalidateMany(["/admin", "/team", "/profile"]);
 }
 
-export async function updateRoleLabel(form: FormData) {
+async function updateRoleLabelImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "administration:manage");
   const parsed = roleUpdateSchema.safeParse({
     id: form.get("id"),
@@ -1758,7 +1759,7 @@ export async function updateRoleLabel(form: FormData) {
   revalidateMany(["/admin", "/team"]);
 }
 
-export async function deleteSetting(form: FormData) {
+async function deleteSettingImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "administration:manage");
   const key = String(form.get("key") || "").trim();
   const existing = await db.query.settings.findFirst({ where: eq(settings.key, key) });
@@ -1781,7 +1782,7 @@ export async function deleteSetting(form: FormData) {
   revalidatePath("/admin");
 }
 
-export async function cancelInvitation(form: FormData) {
+async function cancelInvitationImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "administration:manage");
   const id = String(form.get("id") || "");
   const [invite] = await db.select().from(invitations).where(eq(invitations.id, id));
@@ -1806,7 +1807,7 @@ export async function cancelInvitation(form: FormData) {
   revalidatePath("/admin");
 }
 
-export async function saveSetting(form: FormData) {
+async function saveSettingImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "administration:manage");
   const key = String(form.get("key"));
   const value = String(form.get("value"));
@@ -1826,7 +1827,7 @@ export async function saveSetting(form: FormData) {
   revalidatePath("/admin");
 }
 
-export async function logPlannedWork(form: FormData) {
+async function logPlannedWorkImpl(form: FormData) {
   const ctx = await getAuthContext();
   if (!ctx) throw new Error("You must be signed in.");
   const parsed = plannedWorkSchema.parse({
@@ -1868,7 +1869,7 @@ export async function logPlannedWork(form: FormData) {
   revalidatePath("/calendar");
 }
 
-export async function updatePlannedWork(form: FormData) {
+async function updatePlannedWorkImpl(form: FormData) {
   const ctx = await getAuthContext();
   if (!ctx) throw new Error("You must be signed in.");
   const id = String(form.get("id"));
@@ -1939,3 +1940,41 @@ export async function recordFileMeta(input: {
 }
 
 export { deriveEquipmentStatus };
+
+// Forms get a failure they can show, not a masked exception.
+export const addCollaborator = safeAction(addCollaboratorImpl);
+export const addHandoverFile = safeAction(addHandoverFileImpl);
+export const addProjectMember = safeAction(addProjectMemberImpl);
+export const borrowEquipment = safeAction(borrowEquipmentImpl);
+export const cancelInvitation = safeAction(cancelInvitationImpl);
+export const completeTask = safeAction(completeTaskImpl);
+export const createAnnouncement = safeAction(createAnnouncementImpl);
+export const createContent = safeAction(createContentImpl);
+export const createDepartment = safeAction(createDepartmentImpl);
+export const createHandover = safeAction(createHandoverImpl);
+export const createProject = safeAction(createProjectImpl);
+export const createTask = safeAction(createTaskImpl);
+export const deactivatePerson = safeAction(deactivatePersonImpl);
+export const decideExtension = safeAction(decideExtensionImpl);
+export const deleteDepartment = safeAction(deleteDepartmentImpl);
+export const deletePerson = safeAction(deletePersonImpl);
+export const deleteSetting = safeAction(deleteSettingImpl);
+export const forceReturnEquipment = safeAction(forceReturnEquipmentImpl);
+export const inviteUser = safeAction(inviteUserImpl);
+export const logPlannedWork = safeAction(logPlannedWorkImpl);
+export const publishContent = safeAction(publishContentImpl);
+export const registerEquipment = safeAction(registerEquipmentImpl);
+export const removeReporting = safeAction(removeReportingImpl);
+export const requestExtension = safeAction(requestExtensionImpl);
+export const returnEquipment = safeAction(returnEquipmentImpl);
+export const saveKnowledge = safeAction(saveKnowledgeImpl);
+export const saveSetting = safeAction(saveSettingImpl);
+export const setLastWorkingDay = safeAction(setLastWorkingDayImpl);
+export const setReporting = safeAction(setReportingImpl);
+export const submitQc = safeAction(submitQcImpl);
+export const updateDepartment = safeAction(updateDepartmentImpl);
+export const updatePlannedWork = safeAction(updatePlannedWorkImpl);
+export const updateProfile = safeAction(updateProfileImpl);
+export const updateProject = safeAction(updateProjectImpl);
+export const updateRoleLabel = safeAction(updateRoleLabelImpl);
+export const upsertKpiTarget = safeAction(upsertKpiTargetImpl);

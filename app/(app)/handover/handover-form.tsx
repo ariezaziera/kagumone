@@ -1,5 +1,6 @@
 "use client";
 
+import { unwrap } from "@/lib/safe-action";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Folder, Link2, Plus, Trash2 } from "lucide-react";
@@ -39,7 +40,7 @@ export function HandoverForm({ people, projects, approvers }: { people: PersonOp
         "folders",
         JSON.stringify(folders.filter((row) => row.label.trim() && row.url.trim())),
       );
-      const created = await createHandover(data);
+      const created = await unwrap(createHandover(data));
       const fileInput = form.elements.namedItem("files");
       const files = fileInput instanceof HTMLInputElement && fileInput.files ? [...fileInput.files] : [];
       for (const file of files) {
@@ -51,7 +52,7 @@ export function HandoverForm({ people, projects, approvers }: { people: PersonOp
         const response = await fetch("/api/files/upload", { method: "POST", body: upload });
         const json = (await response.json()) as { id?: string; error?: string };
         if (!response.ok || !json.id) throw new Error(json.error ?? `Could not upload ${file.name}.`);
-        await addHandoverFile(created.id, json.id, file.name);
+        await unwrap(addHandoverFile(created.id, json.id, file.name));
       }
       form.reset();
       setLinks([emptyRef()]);

@@ -1,5 +1,6 @@
 "use client";
 
+import { isActionFailure } from "@/lib/safe-action";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 
@@ -27,10 +28,18 @@ export function ActionForm({
         setError(null);
         setOk(false);
         try {
-          await action(form);
+          const result = await action(form);
+          // State is set again here, after the await: an earlier message must not outlive a later success.
+          if (isActionFailure(result)) {
+            setOk(false);
+            setError(result.error);
+            return;
+          }
+          setError(null);
           setOk(true);
         } catch (err) {
           if (isNavigationError(err)) throw err;
+          setOk(false);
           setError(err instanceof Error ? err.message : "Something went wrong.");
         }
       }}

@@ -1,5 +1,6 @@
 "use client";
 
+import { unwrap } from "@/lib/safe-action";
 import { useState } from "react";
 import { logPlannedWork, updatePlannedWork } from "@/lib/actions/core";
 import { PLANNED_WORK_TYPES } from "@/lib/permissions";
@@ -44,7 +45,7 @@ export function PlannedWorkForm({
           action={async (form) => {
             setError(null);
             try {
-              await action(form);
+              await unwrap(action(form));
               setOpen(false);
             } catch (err) {
               setError(err instanceof Error ? err.message : "Unable to save planned work.");

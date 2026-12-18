@@ -1,5 +1,6 @@
 "use server";
 
+import { safeAction } from "@/lib/safe-action";
 import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -26,7 +27,7 @@ function check<T>(schema: z.ZodType<T>, input: unknown): T {
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
-export async function setHandoverApprover(form: FormData) {
+async function setHandoverApproverImpl(form: FormData) {
   const ctx = await signedIn();
   const input = check(z.object({ handoverId: z.string().min(1), approverId: z.string() }), {
     handoverId: text(form, "handoverId"),
@@ -56,7 +57,7 @@ export async function setHandoverApprover(form: FormData) {
   revalidatePath("/approvals");
 }
 
-export async function decideHandover(form: FormData) {
+async function decideHandoverImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "handover:approve");
   const input = check(
     z.object({ handoverId: z.string().min(1), decision: z.enum(["approved", "rejected"]), comment: z.string().max(1000) }),
@@ -109,7 +110,7 @@ export async function decideHandover(form: FormData) {
  * An anonymous issue keeps no name anywhere the app can read: not on the row,
  * not in activity, not in the audit trace, and not in the notification.
  */
-export async function submitIssue(form: FormData) {
+async function submitIssueImpl(form: FormData) {
   const ctx = await signedIn();
   const input = check(
     z.object({
@@ -145,7 +146,7 @@ export async function submitIssue(form: FormData) {
   revalidatePath("/issues");
 }
 
-export async function updateIssue(form: FormData) {
+async function updateIssueImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "issue:manage");
   const input = check(
     z.object({ id: z.string().min(1), status: z.enum(["new", "in_progress", "resolved"]), response: z.string().max(2000) }),
@@ -184,7 +185,7 @@ export async function updateIssue(form: FormData) {
   revalidatePath("/issues");
 }
 
-export async function createEvent(form: FormData) {
+async function createEventImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "event:manage");
   const input = check(
     z.object({
@@ -253,7 +254,7 @@ export async function createEvent(form: FormData) {
   revalidatePath("/calendar");
 }
 
-export async function deleteEvent(form: FormData) {
+async function deleteEventImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "event:manage");
   const id = text(form, "id");
   const [event] = await db.select().from(calendarEvents).where(eq(calendarEvents.id, id));
@@ -266,7 +267,7 @@ export async function deleteEvent(form: FormData) {
 }
 
 /** Any signed-in person can ask for a decision on anything that has no dedicated flow. */
-export async function requestApproval(form: FormData) {
+async function requestApprovalImpl(form: FormData) {
   const ctx = await signedIn();
   const input = check(
     z.object({ title: z.string().min(3, "Give the request a title.").max(160), details: z.string().max(2000) }),
@@ -299,7 +300,7 @@ export async function requestApproval(form: FormData) {
   revalidatePath("/approvals");
 }
 
-export async function decideGeneralApproval(form: FormData) {
+async function decideGeneralApprovalImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "approval:decide");
   const input = check(
     z.object({ approvalId: z.string().min(1), decision: z.enum(["approved", "rejected"]), comment: z.string().max(1000) }),
@@ -337,3 +338,13 @@ export async function decideGeneralApproval(form: FormData) {
   });
   revalidatePath("/approvals");
 }
+
+// Forms get a failure they can show, not a masked exception.
+export const createEvent = safeAction(createEventImpl);
+export const decideGeneralApproval = safeAction(decideGeneralApprovalImpl);
+export const decideHandover = safeAction(decideHandoverImpl);
+export const deleteEvent = safeAction(deleteEventImpl);
+export const requestApproval = safeAction(requestApprovalImpl);
+export const setHandoverApprover = safeAction(setHandoverApproverImpl);
+export const submitIssue = safeAction(submitIssueImpl);
+export const updateIssue = safeAction(updateIssueImpl);

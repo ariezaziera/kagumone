@@ -1,5 +1,6 @@
 "use client";
 
+import { unwrap } from "@/lib/safe-action";
 import { useState } from "react";
 import { saveWeeklyReport } from "@/lib/actions/weekly";
 import { Button, Field, Textarea } from "@/components/ui";
@@ -23,7 +24,7 @@ export function WeeklyReportForm({ week, initial, submitted }: { week: string; i
       form.set("week", week);
       form.set("intent", intent);
       for (const [key, value] of Object.entries(values)) form.set(key, value);
-      await saveWeeklyReport(form);
+      await unwrap(saveWeeklyReport(form));
       setMessage(intent === "submit" ? "Submitted. You can still edit it until it is reviewed." : "Draft saved. Only you can see it.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");

@@ -38,8 +38,11 @@ function Fact({ label, children, wide = false }: { label: string; children: Reac
 function PersonRow({
   label,
   person,
+  missingLabel = "Unassigned",
 }: {
   label: string;
+  /** Shown when nobody is recorded or the person is not visible here (for example a demo account). */
+  missingLabel?: string;
   person?: { id: string; fullName: string; photoStorageKey: string | null; updatedAt: Date; positionTitle: string | null } | null;
 }) {
   return (
@@ -51,7 +54,7 @@ function PersonRow({
       )}
       <div className="min-w-0">
         <p className="text-xs font-bold text-primary">{label}</p>
-        <p className="truncate text-sm font-semibold text-text">{person?.fullName ?? "Unassigned"}</p>
+        <p className="truncate text-sm font-semibold text-text">{person?.fullName ?? missingLabel}</p>
         {person?.positionTitle ? <p className="truncate text-xs text-secondary">{person.positionTitle}</p> : null}
       </div>
     </div>
@@ -249,8 +252,8 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
               <h2 className="text-base font-bold">People</h2>
             </div>
             <div className="space-y-2">
-              <PersonRow label="Assigned by" person={assigner} />
-              <PersonRow label="Handled by" person={assignee} />
+              <PersonRow label="Assigned by" person={assigner} missingLabel={task.creatorId ? "Hidden account" : "Unassigned"} />
+              <PersonRow label="Handled by" person={assignee} missingLabel={task.assigneeId ? "Hidden account" : "Unassigned"} />
             </div>
           </Card>
 
@@ -327,11 +330,17 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
                   <span className="font-semibold">Returned for changes: </span>{lastReturned.comment}
                 </p>
               ) : null}
-              <CompletionNotice
-                taskId={id}
-                ownerId={task.assigneeId}
-                people={peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => ({ id: person.id, fullName: person.fullName }))}
-              />
+              {task.status === "in_progress" ? (
+                <CompletionNotice
+                  taskId={id}
+                  ownerId={task.assigneeId}
+                  people={peopleRows.filter((person) => person.organizationalStatus !== "deleted").map((person) => ({ id: person.id, fullName: person.fullName }))}
+                />
+              ) : (
+                <p className="text-sm text-secondary">
+                  A completion record can be submitted once the task is <span className="font-semibold text-text">In progress</span>. It is now {readableLabel(task.status).toLowerCase()}. Move it forward under “Move this task” first.
+                </p>
+              )}
             </div>
           )}
           <div className="mt-3 space-y-3">

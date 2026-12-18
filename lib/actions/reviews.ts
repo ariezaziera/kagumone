@@ -1,5 +1,6 @@
 "use server";
 
+import { safeAction } from "@/lib/safe-action";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -75,7 +76,7 @@ function refresh(taskId?: string) {
   if (taskId) revalidatePath(`/tasks/${taskId}`);
 }
 
-export async function reviewCompletion(form: FormData) {
+async function reviewCompletionImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "task:review");
   const input = z
     .object({ approvalId: z.string().min(1), decision: z.enum(["accepted", "returned"]), comment: z.string().max(1000) })
@@ -102,3 +103,6 @@ export async function acceptBacklog() {
   refresh();
   return { accepted, skipped: pending.length - accepted };
 }
+
+// Forms get a failure they can show, not a masked exception.
+export const reviewCompletion = safeAction(reviewCompletionImpl);

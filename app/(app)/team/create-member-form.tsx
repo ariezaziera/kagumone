@@ -1,5 +1,6 @@
 "use client";
 
+import { unwrap } from "@/lib/safe-action";
 import { useState } from "react";
 import { inviteUser } from "@/lib/actions/core";
 import { Button, Field, Input, Select } from "@/components/ui";
@@ -22,7 +23,7 @@ export function CreateMemberForm({
         setError(null);
         setCopied(false);
         try {
-          const result = await inviteUser(form);
+          const result = await unwrap(inviteUser(form));
           setCreated(result);
         } catch (err) {
           setCreated(null);

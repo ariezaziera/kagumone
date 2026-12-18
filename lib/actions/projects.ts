@@ -1,5 +1,6 @@
 "use server";
 
+import { safeAction } from "@/lib/safe-action";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -50,7 +51,7 @@ async function log(ctx: AuthContext, projectId: string, field: string, previous:
   revalidatePath("/projects");
 }
 
-export async function addPhase(form: FormData) {
+async function addPhaseImpl(form: FormData) {
   const ctx = await signedIn();
   const input = check(z.object({ projectId: z.string().min(1), name: z.string().min(2, "Name the phase.").max(80) }), { projectId: text(form, "projectId"), name: text(form, "name") });
   const [project] = await db.select().from(projects).where(eq(projects.id, input.projectId));
@@ -61,14 +62,14 @@ export async function addPhase(form: FormData) {
   await log(ctx, project.id, "phase_added", null, input.name, `${ctx.person.fullName} added phase ${input.name} to ${project.name}`);
 }
 
-export async function renamePhase(form: FormData) {
+async function renamePhaseImpl(form: FormData) {
   const input = check(z.object({ phaseId: z.string().min(1), name: z.string().min(2, "Name the phase.").max(80) }), { phaseId: text(form, "phaseId"), name: text(form, "name") });
   const { ctx, phase, project } = await phaseContext(input.phaseId);
   await db.update(projectPhases).set({ name: input.name }).where(eq(projectPhases.id, phase.id));
   await log(ctx, project.id, "phase_renamed", phase.name, input.name, `${ctx.person.fullName} renamed a phase on ${project.name}`);
 }
 
-export async function removePhase(form: FormData) {
+async function removePhaseImpl(form: FormData) {
   const { ctx, phase, project } = await phaseContext(text(form, "phaseId"));
   await db.update(tasks).set({ phaseId: null }).where(eq(tasks.phaseId, phase.id));
   await db.delete(projectPhases).where(eq(projectPhases.id, phase.id));
@@ -76,7 +77,7 @@ export async function removePhase(form: FormData) {
   await log(ctx, project.id, "phase_removed", phase.name, null, `${ctx.person.fullName} removed phase ${phase.name} from ${project.name}`);
 }
 
-export async function movePhase(form: FormData) {
+async function movePhaseImpl(form: FormData) {
   const direction = text(form, "direction") === "up" ? -1 : 1;
   const { ctx, phase, project } = await phaseContext(text(form, "phaseId"));
   const all = (await db.select().from(projectPhases).where(eq(projectPhases.projectId, project.id))).sort((a, b) => a.sortOrder - b.sortOrder);
@@ -91,7 +92,7 @@ export async function movePhase(form: FormData) {
   await log(ctx, project.id, "phase_moved", phase.name, direction < 0 ? "earlier" : "later", `${ctx.person.fullName} reordered phases on ${project.name}`);
 }
 
-export async function setPhaseStatus(form: FormData) {
+async function setPhaseStatusImpl(form: FormData) {
   const input = check(z.object({ phaseId: z.string().min(1), status: z.enum(PHASE_STATUSES) }), { phaseId: text(form, "phaseId"), status: text(form, "status") });
   const { ctx, phase, project } = await phaseContext(input.phaseId);
   if (phase.status === input.status) return;
@@ -100,7 +101,7 @@ export async function setPhaseStatus(form: FormData) {
   await log(ctx, project.id, `phase:${phase.name}`, phase.status, input.status, `${ctx.person.fullName} set phase ${phase.name} to ${input.status}`);
 }
 
-export async function setTaskPhase(form: FormData) {
+async function setTaskPhaseImpl(form: FormData) {
   const ctx = await signedIn();
   const taskId = text(form, "taskId");
   const phaseId = text(form, "phaseId");
@@ -119,7 +120,7 @@ export async function setTaskPhase(form: FormData) {
 }
 
 /** Management sets the phase lists a new project can start from. */
-export async function saveProjectTemplates(form: FormData) {
+async function saveProjectTemplatesImpl(form: FormData) {
   const ctx = await signedIn();
   if (!hasPermission(ctx, "task:assign")) throw new Error("Only people who can assign work can change phase templates.");
   const templates = parseTemplates(String(form.get("templates") ?? ""));
@@ -130,7 +131,7 @@ export async function saveProjectTemplates(form: FormData) {
 }
 
 /** Changes the person in charge of a project. The previous PIC stays on as an ordinary member. */
-export async function changeProjectOwner(form: FormData) {
+async function changeProjectOwnerImpl(form: FormData) {
   const ctx = await signedIn();
   if (!hasPermission(ctx, "task:assign")) throw new Error("Only people who can assign work can change the person in charge.");
   const input = check(z.object({ projectId: z.string().min(1), ownerId: z.string().min(1, "Choose a person.") }), { projectId: text(form, "projectId"), ownerId: text(form, "ownerId") });
@@ -159,3 +160,13 @@ export async function changeProjectOwner(form: FormData) {
     await notify({ personId: previous.id, title: "Project handed to someone else", body: `${project.name} is now led by ${next.fullName}.`, href: `/projects/${project.id}`, kind: "project" });
   }
 }
+
+// Forms get a failure they can show, not a masked exception.
+export const addPhase = safeAction(addPhaseImpl);
+export const changeProjectOwner = safeAction(changeProjectOwnerImpl);
+export const movePhase = safeAction(movePhaseImpl);
+export const removePhase = safeAction(removePhaseImpl);
+export const renamePhase = safeAction(renamePhaseImpl);
+export const saveProjectTemplates = safeAction(saveProjectTemplatesImpl);
+export const setPhaseStatus = safeAction(setPhaseStatusImpl);
+export const setTaskPhase = safeAction(setTaskPhaseImpl);

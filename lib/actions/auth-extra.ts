@@ -1,5 +1,6 @@
 "use server";
 
+import { safeAction } from "@/lib/safe-action";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { and, desc, eq } from "drizzle-orm";
@@ -81,7 +82,7 @@ export async function completeFirstPassword(form: FormData) {
   });
 }
 
-export async function resetAccountPassword(form: FormData) {
+async function resetAccountPasswordImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "user:invite");
   const personId = String(form.get("personId") || "");
   if (personId === ctx.person.id) throw new Error("Use Settings to change your own password.");
@@ -221,3 +222,6 @@ export async function searchRecords(term: string) {
   ]);
   return { projectRows, taskRows, peopleRows, contentRows };
 }
+
+// Forms get a failure they can show, not a masked exception.
+export const resetAccountPassword = safeAction(resetAccountPasswordImpl);

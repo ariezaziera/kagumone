@@ -1,5 +1,6 @@
 "use server";
 
+import { safeAction } from "@/lib/safe-action";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -20,7 +21,7 @@ function check<T>(schema: z.ZodType<T>, input: unknown): T {
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
 /** Management records what was actually achieved. It is never calculated from task status. */
-export async function recordKpiActual(form: FormData) {
+async function recordKpiActualImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "kpi:edit");
   const input = check(
     z.object({ targetId: z.string().min(1), actualValue: z.coerce.number().int("Use a whole number.").min(0, "Use zero or more."), evidence: z.string().max(500) }),
@@ -57,7 +58,7 @@ export async function recordKpiActual(form: FormData) {
   revalidatePath("/kpi");
 }
 
-export async function createKpiPeriod(form: FormData) {
+async function createKpiPeriodImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "kpi:edit");
   const input = check(
     z.object({ name: z.string().min(2, "Name the period.").max(80), startAt: z.string().min(1, "Choose a start date."), endAt: z.string().min(1, "Choose an end date.") }),
@@ -73,7 +74,7 @@ export async function createKpiPeriod(form: FormData) {
   revalidatePath("/kpi");
 }
 
-export async function saveKpiConfig(form: FormData) {
+async function saveKpiConfigImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "kpi:edit");
   const input = check(
     z
@@ -93,3 +94,8 @@ export async function saveKpiConfig(form: FormData) {
   });
   revalidatePath("/kpi");
 }
+
+// Forms get a failure they can show, not a masked exception.
+export const createKpiPeriod = safeAction(createKpiPeriodImpl);
+export const recordKpiActual = safeAction(recordKpiActualImpl);
+export const saveKpiConfig = safeAction(saveKpiConfigImpl);

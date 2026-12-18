@@ -1,5 +1,6 @@
 "use server";
 
+import { safeAction } from "@/lib/safe-action";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -15,7 +16,7 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
  * A note is management's own words about a person, kept apart from the counts.
  * It is not written to the activity feed, which everyone can read, and the person it is about cannot open it.
  */
-export async function addPerformanceNote(form: FormData) {
+async function addPerformanceNoteImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "reports:view");
   const parsed = z
     .object({ personId: z.string().min(1), periodId: z.string().optional(), body: z.string().min(3, "Write a note.").max(2000) })
@@ -38,7 +39,7 @@ export async function addPerformanceNote(form: FormData) {
   revalidatePath(`/team/${input.personId}/performance`);
 }
 
-export async function deletePerformanceNote(form: FormData) {
+async function deletePerformanceNoteImpl(form: FormData) {
   const ctx = requirePermission(await getAuthContext(), "reports:view");
   const noteId = text(form, "noteId");
   const [note] = await db.select().from(performanceNotes).where(eq(performanceNotes.id, noteId));
@@ -48,3 +49,7 @@ export async function deletePerformanceNote(form: FormData) {
   await recordAudit({ actorId: ctx.person.id, action: "performance.note_deleted", entityType: "person", entityId: note.personId, previousValue: { noteId } });
   revalidatePath(`/team/${note.personId}/performance`);
 }
+
+// Forms get a failure they can show, not a masked exception.
+export const addPerformanceNote = safeAction(addPerformanceNoteImpl);
+export const deletePerformanceNote = safeAction(deletePerformanceNoteImpl);

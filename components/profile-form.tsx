@@ -1,5 +1,6 @@
 "use client";
 
+import { unwrap } from "@/lib/safe-action";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { updateProfile } from "@/lib/actions/core";
@@ -33,7 +34,7 @@ export function ProfileForm({
         setError(null);
         setSaved(false);
         try {
-          await updateProfile(form);
+          await unwrap(updateProfile(form));
           setSaved(true);
           router.refresh();
         } catch (err) {

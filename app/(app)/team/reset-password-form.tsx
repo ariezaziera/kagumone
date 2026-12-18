@@ -1,5 +1,6 @@
 "use client";
 
+import { unwrap } from "@/lib/safe-action";
 import { useState } from "react";
 import { resetAccountPassword } from "@/lib/actions/auth-extra";
 import { Button } from "@/components/ui";
@@ -21,7 +22,7 @@ export function ResetPasswordForm({ personId }: { personId: string }) {
         setError(null);
         setCopied(false);
         try {
-          setCreated(await resetAccountPassword(form));
+          setCreated(await unwrap(resetAccountPassword(form)));
         } catch (err) {
           setCreated(null);
           setError(err instanceof Error ? err.message : "Unable to reset the password.");
